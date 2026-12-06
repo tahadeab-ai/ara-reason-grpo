@@ -86,13 +86,16 @@ def load_arabic_gsm8k(
     from datasets import load_dataset
 
     dataset = load_dataset(dataset_name, revision=revision)
-    if "train" not in dataset or "test" not in dataset:
+    train_key = next((k for k in ("train", "main_train") if k in dataset), None)
+    test_key = next((k for k in ("test", "main_test") if k in dataset), None)
+    if train_key is None or test_key is None:
         raise ValueError(
-            f"Expected 'train' and 'test' splits in {dataset_name}, got {list(dataset.keys())}"
+            f"Expected 'train'/'test' (or 'main_train'/'main_test') splits in {dataset_name}, "
+            f"got {list(dataset.keys())}"
         )
 
-    train_rows = _normalize_split(dataset["train"])
-    test_rows = _normalize_split(dataset["test"])
+    train_rows = _normalize_split(dataset[train_key])
+    test_rows = _normalize_split(dataset[test_key])
 
     train_ids = {row["problem_id"] for row in train_rows}
     test_ids = {row["problem_id"] for row in test_rows}

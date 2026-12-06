@@ -137,3 +137,21 @@ def test_format_prompt_for_qwen3_fallback_without_enable_thinking_kwarg() -> Non
 
     prompt = format_prompt_for_qwen3(LegacyTokenizer(), "سؤال")
     assert not prompt.rstrip().endswith("<think>")
+
+
+def test_load_arabic_gsm8k_supports_main_train_and_main_test_splits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_dataset = {
+        "main_train": [{"question": f"تدريب {i}", "answer": f"#### {i}"} for i in range(3)],
+        "main_test": [{"question": f"اختبار {i}", "answer": f"#### {i + 10}"} for i in range(6)],
+    }
+    monkeypatch.setitem(
+        sys.modules,
+        "datasets",
+        SimpleNamespace(load_dataset=lambda name, revision=None: fake_dataset),
+    )
+    splits = load_arabic_gsm8k("IFM/Arabic-gsm8k_verified", revision="rev-main")
+    assert len(splits["train"]) == 3
+    assert len(splits["test"]) == 6
+    assert len(splits["sample_problems"]) == 5
