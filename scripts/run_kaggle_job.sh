@@ -2,7 +2,8 @@
 set -euo pipefail
 
 echo "=== Installing Kaggle dependencies ==="
-pip install -q -r requirements-kaggle.txt
+python -m pip install --no-cache-dir -r requirements-kaggle.txt
+python -c "import torch, unsloth, trl, transformers, bitsandbytes; print('OK:', torch.__version__, trl.__version__)"
 
 echo "=== GATE 1: 20 steps, 32 samples, use_vllm=false ==="
 CUDA_VISIBLE_DEVICES=0 python -m src.train_grpo \

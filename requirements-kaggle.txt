@@ -1,12 +1,12 @@
-# T4-safe (Turing SM 7.5, Python 3.10+) dependency pins for Kaggle
-unsloth==2025.3.19
-trl==0.15.2
-transformers==4.49.0
-datasets==3.3.2
-accelerate==1.4.0
-bitsandbytes==0.45.3
-peft==0.14.0
-huggingface_hub==0.29.3
-pyyaml==6.0.2
-scipy==1.15.2
-matplotlib==3.10.1
+# T4-safe (Turing SM 7.5) dependency bounds compatible with Kaggle Python 3.13 + CUDA 13.0
+unsloth>=2026.1.0
+trl>=0.15.2
+transformers>=4.49.0
+datasets>=3.3.2
+accelerate>=1.4.0
+bitsandbytes>=0.45.0
+peft>=0.14.0
+huggingface_hub>=0.29.3
+pyyaml>=6.0.2
+scipy>=1.15.2
+matplotlib>=3.10.0

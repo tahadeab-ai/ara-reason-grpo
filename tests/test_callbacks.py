@@ -9,7 +9,12 @@ from types import SimpleNamespace
 import pytest
 
 from src.callbacks import GRPOMetricsAndSampleCallback, WallClockGuard
-from src.train_grpo import SimulateFailureCallback, create_run_manifest, finalize_run_manifest
+from src.train_grpo import (
+    SimulateFailureCallback,
+    _TeeStream,
+    create_run_manifest,
+    finalize_run_manifest,
+)
 
 
 def test_wall_clock_guard_triggers_save_and_stop() -> None:
@@ -112,3 +117,21 @@ def test_simulate_failure_callback_raises_at_target_step() -> None:
     cb.on_step_end(None, SimpleNamespace(global_step=2), control)
     with pytest.raises(RuntimeError, match="Simulated failure gate test"):
         cb.on_step_end(None, SimpleNamespace(global_step=3), control)
+
+
+def test_tee_stream_handles_closed_mirror_safely(tmp_path: Path) -> None:
+    import io
+
+    primary = io.StringIO()
+    log_path = tmp_path / "tee.log"
+    mirror = log_path.open("w", encoding="utf-8")
+    tee = _TeeStream(primary, mirror)
+    tee.write("before close\n")
+    tee.flush()
+    mirror.close()
+    # Must not raise ValueError: I/O operation on closed file
+    tee.write("after close\n")
+    tee.flush()
+    assert "before close" in primary.getvalue()
+    assert "after close" in primary.getvalue()
+    assert log_path.read_text(encoding="utf-8") == "before close\n"

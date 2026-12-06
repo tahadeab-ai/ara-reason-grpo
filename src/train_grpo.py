@@ -40,12 +40,14 @@ class _TeeStream:
 
     def write(self, data: str) -> int:
         self.primary.write(data)
-        self.mirror.write(data)
+        if not self.mirror.closed:
+            self.mirror.write(data)
         return len(data)
 
     def flush(self) -> None:
         self.primary.flush()
-        self.mirror.flush()
+        if not self.mirror.closed:
+            self.mirror.flush()
 
     def isatty(self) -> bool:
         return bool(getattr(self.primary, "isatty", lambda: False)())
@@ -358,7 +360,8 @@ def run_training(args: argparse.Namespace) -> None:
         sys.stdout.flush()
         sys.stderr.flush()
         sys.stdout, sys.stderr = orig_stdout, orig_stderr
-        log_file.close()
+        if not log_file.closed:
+            log_file.close()
 
         _upload_final_artifacts(
             hf_checkpoint_repo=cfg["hf_checkpoint_repo"],
