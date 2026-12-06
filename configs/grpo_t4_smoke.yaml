@@ -4,7 +4,7 @@
 model_name: "unsloth/Qwen3-1.7B"
 dataset_name: "IFM/Arabic-gsm8k_verified"
 dataset_fallback: "Omartificial-Intelligence-Space/Arabic-gsm8k"
-dataset_revision: null  # To be pinned to exact HF commit hash in Phase 0
+dataset_revision: "7004c5c0783fb16da73e62f5a47cab1c0820fae2"
 
 # Hugging Face Repositories
 hf_checkpoint_repo: "tahadhiab/ara-reason-grpo-checkpoints"

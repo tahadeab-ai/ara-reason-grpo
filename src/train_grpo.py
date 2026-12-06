@@ -82,6 +82,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional override for config use_vllm boolean",
     )
+    parser.add_argument(
+        "--max-steps",
+        type=int,
+        default=None,
+        help="Optional override for config max_steps",
+    )
     return parser.parse_args(argv)
 
 
@@ -191,6 +197,8 @@ def run_training(args: argparse.Namespace) -> None:
     cfg: dict[str, Any] = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     if args.use_vllm is not None:
         cfg["use_vllm"] = args.use_vllm == "true"
+    if args.max_steps is not None:
+        cfg["max_steps"] = args.max_steps
 
     run_id = args.run_id or generate_run_id()
     run_dir = Path("outputs") / run_id
