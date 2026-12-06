@@ -1,0 +1,218 @@
+"""Deterministic, pure-Python reward functions for Arabic math GRPO training."""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Sequence
+from typing import Any
+
+_EASTERN_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+_PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
+
+_ARABIC_DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
+_THOUSANDS_SEP_RE = re.compile(r"(?<=\d)[,٬](?=\d)")
+_STRICT_TAGS_RE = re.compile(
+    r"^\s*<think>(.*?)</think>\s*<answer>(.*?)</answer>\s*$",
+    re.DOTALL,
+)
+_LOOSE_TAGS_RE = re.compile(
+    r"<think>(.*?)</think>\s*<answer>(.*?)</answer>",
+    re.DOTALL,
+)
+_NUMBER_OR_FRACTION_RE = re.compile(
+    r"[-+]?\d+(?:\.\d+)?(?:\s*/\s*[-+]?\d+(?:\.\d+)?)?"
+)
+
+
+def normalize_arabic_digits(text: str) -> str:
+    """Convert Eastern Arabic/Persian digits and Arabic decimal/thousands separators."""
+    normalized = text.translate(_EASTERN_ARABIC_DIGITS).translate(_PERSIAN_DIGITS)
+    normalized = normalized.replace("٫", ".")
+    return _THOUSANDS_SEP_RE.sub("", normalized)
+
+
+def extract_tags(completion: str) -> tuple[str | None, str | None, bool]:
+    """Extract `<think>` and `<answer>` blocks and validate strict single-pair formatting."""
+    if not isinstance(completion, str):
+        return None, None, False
+
+    if (
+        completion.count("<think>") != 1
+        or completion.count("</think>") != 1
+        or completion.count("<answer>") != 1
+        or completion.count("</answer>") != 1
+    ):
+        return None, None, False
+
+    strict_match = _STRICT_TAGS_RE.fullmatch(completion)
+    if strict_match is not None:
+        return strict_match.group(1).strip(), strict_match.group(2).strip(), True
+
+    loose_match = _LOOSE_TAGS_RE.search(completion)
+    if loose_match is not None:
+        return loose_match.group(1).strip(), loose_match.group(2).strip(), False
+
+    return None, None, False
+
+
+def extract_final_number(answer_text: str) -> float | None:
+    """Normalize digits and extract the final integer, decimal, or simple fraction as float."""
+    if not answer_text or not isinstance(answer_text, str):
+        return None
+
+    normalized = normalize_arabic_digits(answer_text).strip()
+    matches = _NUMBER_OR_FRACTION_RE.findall(normalized)
+    if not matches:
+        return None
+
+    candidate = matches[-1]
+    try:
+        if "/" in candidate:
+            num_str, den_str = candidate.split("/", maxsplit=1)
+            numerator = float(num_str.strip())
+            denominator = float(den_str.strip())
+            if denominator == 0.0:
+                return None
+            value = numerator / denominator
+        else:
+            value = float(candidate)
+    except ValueError:
+        return None
+
+    return value if math.isfinite(value) else None
+
+
+def _completion_to_str(completion: Any) -> str:
+    """Normalize plain-string or TRL chat-message completions to a single string."""
+    if isinstance(completion, str):
+        return completion
+    if isinstance(completion, list):
+        parts = [
+            str(msg.get("content", ""))
+            for msg in completion
+            if isinstance(msg, dict) and "content" in msg
+        ]
+        return "\n".join(parts)
+    return str(completion)
+
+
+def format_reward(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Score `<think>...</think><answer>...</answer>` tag structure (max 0.5)."""
+    scores: list[float] = []
+    for comp in completions:
+        text = _completion_to_str(comp)
+        think_text, answer_text, is_strict = extract_tags(text)
+        if is_strict:
+            scores.append(0.5)
+        elif think_text is not None and answer_text is not None:
+            scores.append(0.1)
+        else:
+            scores.append(0.0)
+    return scores
+
+
+def arabic_consistency_reward(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Reward Arabic-only alphabetic reasoning inside `<think>` (max 0.4)."""
+    scores: list[float] = []
+    for comp in completions:
+        text = _completion_to_str(comp)
+        think_text, _, _ = extract_tags(text)
+        if not think_text:
+            scores.append(0.0)
+            continue
+
+        cleaned = _ARABIC_DIACRITICS_RE.sub("", think_text)
+        letters = [ch for ch in cleaned if ch.isalpha()]
+        total_letters = len(letters)
+        if total_letters == 0:
+            scores.append(0.0)
+            continue
+
+        arabic_letters = sum(1 for ch in letters if "\u0600" <= ch <= "\u06FF")
+        ratio = arabic_letters / total_letters
+        length_scale = min(1.0, arabic_letters / 20.0)
+        scores.append(0.4 * ratio * length_scale)
+    return scores
+
+
+def numeric_format_reward(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Reward parseable numeric output inside `<answer>` (max 0.4)."""
+    scores: list[float] = []
+    for comp in completions:
+        text = _completion_to_str(comp)
+        _, answer_text, _ = extract_tags(text)
+        if answer_text is not None and extract_final_number(answer_text) is not None:
+            scores.append(0.4)
+        else:
+            scores.append(0.0)
+    return scores
+
+
+def correctness_reward(
+    completions: Sequence[Any],
+    ground_truth: Sequence[Any] | str,
+    **kwargs: Any,
+) -> list[float]:
+    """Reward exact numeric match against normalized ground truth (max 2.0)."""
+    if isinstance(ground_truth, str) or not isinstance(ground_truth, Sequence):
+        gt_list = [ground_truth] * len(completions)
+    else:
+        gt_list = list(ground_truth)
+
+    scores: list[float] = []
+    for comp, gt in zip(completions, gt_list, strict=True):
+        text = _completion_to_str(comp)
+        _, answer_text, _ = extract_tags(text)
+        pred_val = extract_final_number(answer_text) if answer_text is not None else None
+        gt_val = extract_final_number(str(gt)) if gt is not None else None
+        if pred_val is not None and gt_val is not None and abs(pred_val - gt_val) <= 1e-4:
+            scores.append(2.0)
+        else:
+            scores.append(0.0)
+    return scores
+
+
+def repetition_penalty_reward(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Penalize degenerate 4-gram repetition loops inside `<think>` (down to -0.5)."""
+    scores: list[float] = []
+    for comp in completions:
+        text = _completion_to_str(comp)
+        think_text, _, _ = extract_tags(text)
+        if not think_text:
+            scores.append(0.0)
+            continue
+
+        tokens = think_text.split()
+        if len(tokens) < 4:
+            scores.append(0.0)
+            continue
+
+        ngrams = [tuple(tokens[i : i + 4]) for i in range(len(tokens) - 3)]
+        total_ngrams = len(ngrams)
+        unique_ngrams = len(set(ngrams))
+        repeated_ratio = (total_ngrams - unique_ngrams) / total_ngrams
+
+        if repeated_ratio <= 0.25:
+            scores.append(0.0)
+        else:
+            penalty = -0.5 * (repeated_ratio - 0.25) / 0.75
+            scores.append(max(-0.5, penalty))
+    return scores
+
+
+def compute_all_rewards(completion: str, ground_truth: str) -> dict[str, float]:
+    """Compute all reward components and their sum for a single completion."""
+    fmt = format_reward([completion])[0]
+    ara = arabic_consistency_reward([completion])[0]
+    num = numeric_format_reward([completion])[0]
+    corr = correctness_reward([completion], [ground_truth])[0]
+    rep = repetition_penalty_reward([completion])[0]
+    return {
+        "format": fmt,
+        "arabic_consistency": ara,
+        "numeric_format": num,
+        "correctness": corr,
+        "repetition_penalty": rep,
+        "total": fmt + ara + num + corr + rep,
+    }
