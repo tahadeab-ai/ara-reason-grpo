@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import logging
@@ -172,3 +173,73 @@ def save_eval_manifest(
     }
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
+
+
+def archive_dataset_snapshot(
+    dataset_name: str,
+    revision: str | None,
+    output_dir: str | Path,
+    hf_repo: str | None = None,
+    seed: int = 42,
+) -> dict[str, Path]:
+    """Save pinned train/test/5-sample Parquet splits + eval_manifest.json and upload to HF."""
+    from datasets import Dataset
+
+    splits = load_arabic_gsm8k(dataset_name=dataset_name, revision=revision, seed=seed)
+    out_path = Path(output_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+
+    train_pq = out_path / "train.parquet"
+    test_pq = out_path / "test.parquet"
+    sample_pq = out_path / "sample_problems.parquet"
+    manifest_json = out_path / "eval_manifest.json"
+
+    Dataset.from_list(splits["train"]).to_parquet(str(train_pq))
+    Dataset.from_list(splits["test"]).to_parquet(str(test_pq))
+    Dataset.from_list(splits["sample_problems"]).to_parquet(str(sample_pq))
+    save_eval_manifest(splits["test"], str(manifest_json), dataset_name, revision)
+
+    if hf_repo:
+        from huggingface_hub import HfApi
+
+        api = HfApi()
+        api.upload_folder(
+            folder_path=str(out_path),
+            path_in_repo="dataset_snapshot",
+            repo_id=hf_repo,
+            repo_type="model",
+        )
+        logger.info("Archived dataset_snapshot/ to %s", hf_repo)
+
+    return {
+        "train": train_pq,
+        "test": test_pq,
+        "sample_problems": sample_pq,
+        "eval_manifest": manifest_json,
+    }
+
+
+def main(argv: list[str] | None = None) -> None:
+    """CLI entrypoint for one-time dataset snapshot archival."""
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    parser = argparse.ArgumentParser(description="Arabic GSM8K data loader and snapshot archiver")
+    parser.add_argument("--archive-snapshot", action="store_true", help="Archive pinned splits")
+    parser.add_argument("--dataset-name", required=True, help="HF dataset ID")
+    parser.add_argument("--revision", default=None, help="Pinned HF dataset commit SHA")
+    parser.add_argument("--output-dir", default="outputs/dataset_snapshot", help="Local output dir")
+    parser.add_argument("--hf-repo", default=None, help="HF model repo for dataset_snapshot/")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed")
+    args = parser.parse_args(argv)
+
+    if args.archive_snapshot:
+        archive_dataset_snapshot(
+            dataset_name=args.dataset_name,
+            revision=args.revision,
+            output_dir=args.output_dir,
+            hf_repo=args.hf_repo,
+            seed=args.seed,
+        )
+
+
+if __name__ == "__main__":
+    main()

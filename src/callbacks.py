@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import shutil
 import subprocess
 import sys
 import time
@@ -34,6 +35,30 @@ def _run_cmd_capture(cmd: list[str]) -> str:
         return output if output else f"(exit {proc.returncode}, no output)"
     except Exception as exc:
         return f"(unavailable: {exc})"
+
+
+def backup_to_kaggle_dir(
+    run_id: str,
+    files: list[Path],
+    checkpoint_dir: Path | None = None,
+    backup_root: Path = Path("/kaggle/working/kaggle_backup"),
+) -> Path | None:
+    """Copy telemetry files and latest checkpoint into Kaggle backup directory."""
+    try:
+        dest_dir = backup_root / run_id
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        for src_path in files:
+            if src_path.exists() and src_path.is_file():
+                shutil.copy2(src_path, dest_dir / src_path.name)
+        if checkpoint_dir is not None and checkpoint_dir.exists() and checkpoint_dir.is_dir():
+            ckpt_dest = dest_dir / "latest_checkpoint"
+            if ckpt_dest.exists():
+                shutil.rmtree(ckpt_dest)
+            shutil.copytree(checkpoint_dir, ckpt_dest)
+        return dest_dir
+    except OSError as exc:
+        logger.warning("Kaggle backup copy skipped (%s): %s", backup_root, exc)
+        return None
 
 
 def capture_env_snapshot(output_path: str) -> Path:
@@ -161,17 +186,30 @@ class GRPOMetricsAndSampleCallback(TrainerCallback):
             for key, val in logs.items()
             if isinstance(key, str) and key.startswith("rewards/")
         }
+        tokens_per_sec = logs.get("tokens_per_sec")
+        if tokens_per_sec is None:
+            num_tokens = logs.get("num_tokens")
+            step_time = logs.get("step_time")
+            if (
+                isinstance(num_tokens, (int, float))
+                and isinstance(step_time, (int, float))
+                and step_time > 0
+            ):
+                tokens_per_sec = round(float(num_tokens) / float(step_time), 2)
+
         record = {
             "step": int(getattr(state, "global_step", 0)),
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "loss": loss,
             "reward_means": reward_means,
             "reward_std": logs.get("reward_std", logs.get("rewards/std")),
-            "dead_group_ratio": logs.get("dead_group_ratio"),
+            "dead_group_ratio": logs.get(
+                "dead_group_ratio", logs.get("frac_reward_zero_std")
+            ),
             "clipped_ratio": logs.get("clipped_ratio", logs.get("completions/clipped_ratio")),
             "kl": logs.get("kl"),
             "nan_steps": self.nan_tracker.get("nan_steps", 0),
-            "tokens_per_sec": logs.get("tokens_per_sec"),
+            "tokens_per_sec": tokens_per_sec,
             "peak_vram_mb": self._peak_vram_mb(),
         }
         with self.metrics_path.open("a", encoding="utf-8") as handle:
@@ -268,12 +306,19 @@ class HFSyncCallback(TrainerCallback):
         return max(ckpts, key=_step_num)
 
     def on_save(self, args: Any, state: Any, control: Any, **kwargs: Any) -> Any:
-        """Sync newest checkpoint and telemetry files to Hugging Face Hub."""
+        """Back up locally and sync newest checkpoint and telemetry files to Hugging Face Hub."""
+        latest_ckpt = self.find_latest_checkpoint(self.output_dir)
+        telemetry_files = [
+            self.run_dir / "metrics_history.jsonl",
+            self.run_dir / "sample_completions.jsonl",
+            self.manifest_path,
+        ]
+        backup_to_kaggle_dir(self.run_id, telemetry_files, checkpoint_dir=latest_ckpt)
+
         try:
             from huggingface_hub import HfApi
 
             api = HfApi()
-            latest_ckpt = self.find_latest_checkpoint(self.output_dir)
             if latest_ckpt is not None:
                 for target in (f"runs/{self.run_id}/latest_checkpoint", "latest_checkpoint"):
                     api.upload_folder(
@@ -283,11 +328,7 @@ class HFSyncCallback(TrainerCallback):
                         repo_type="model",
                     )
 
-            for file_path in (
-                self.run_dir / "metrics_history.jsonl",
-                self.run_dir / "sample_completions.jsonl",
-                self.manifest_path,
-            ):
+            for file_path in telemetry_files:
                 if file_path.exists():
                     api.upload_file(
                         path_or_fileobj=str(file_path),

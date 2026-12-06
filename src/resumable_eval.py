@@ -9,6 +9,7 @@ import random
 from pathlib import Path
 from typing import Any
 
+from src.callbacks import backup_to_kaggle_dir
 from src.data_loader import format_prompt_for_qwen3, load_arabic_gsm8k
 from src.rewards import compute_all_rewards, extract_final_number, extract_tags
 
@@ -18,10 +19,10 @@ logger = logging.getLogger(__name__)
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for sharded resumable evaluation."""
     parser = argparse.ArgumentParser(description="Resumable sharded evaluation for Arabic GRPO")
-    parser.add_argument("--model-path", required=True, help="Local path or HF model ID")
-    parser.add_argument("--dataset-name", required=True, help="HF dataset ID")
+    parser.add_argument("--model-path", default=None, help="Local path or HF model ID")
+    parser.add_argument("--dataset-name", default=None, help="HF dataset ID")
     parser.add_argument("--dataset-revision", default=None, help="Pinned HF dataset commit")
-    parser.add_argument("--output-jsonl", required=True, help="Path to output JSONL file")
+    parser.add_argument("--output-jsonl", default=None, help="Path to output JSONL file")
     parser.add_argument("--hf-repo", default=None, help="HF Hub repo for partial/final sync")
     parser.add_argument("--hf-path", default=None, help="Path inside HF Hub repo")
     parser.add_argument("--shard-id", type=int, default=0, help="0-based shard index")
@@ -30,6 +31,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--max-new-tokens", type=int, default=512, help="Max new tokens")
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--sync-every", type=int, default=50, help="Upload JSONL every N items")
+    parser.add_argument(
+        "--merge-inputs",
+        nargs="+",
+        default=None,
+        help="Merge shard JSONL files and summarize without running generation",
+    )
+    parser.add_argument("--merged-output", default="outputs/eval_merged.jsonl", help="Merged JSONL")
+    parser.add_argument(
+        "--summary-output",
+        default="outputs/eval_summary.json",
+        help="Summary JSON path",
+    )
+    parser.add_argument("--run-id", default="eval_baseline", help="Backup folder name")
     return parser.parse_args(argv)
 
 
@@ -202,6 +216,7 @@ def run_evaluation(args: argparse.Namespace) -> dict[str, Any]:
                     _upload_hf_jsonl(args.hf_repo, args.hf_path, output_path)
                     processed_since_sync = 0
     finally:
+        backup_to_kaggle_dir(args.run_id, [output_path])
         if args.hf_repo and args.hf_path:
             _upload_hf_jsonl(args.hf_repo, args.hf_path, output_path)
 
@@ -275,11 +290,57 @@ def merge_shards_and_summarize(
     }
 
 
+def merge_and_export(args: argparse.Namespace) -> dict[str, Any]:
+    """Merge shard JSONLs into a deduplicated JSONL, compute summary, back up, and upload."""
+    deduped: dict[str, dict[str, Any]] = {}
+    for path_str in args.merge_inputs:
+        path = Path(path_str)
+        if not path.exists():
+            continue
+        with path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                try:
+                    record = json.loads(stripped)
+                except json.JSONDecodeError:
+                    continue
+                pid = record.get("problem_id")
+                if isinstance(pid, str) and pid:
+                    deduped[pid] = record
+
+    merged_path = Path(args.merged_output)
+    merged_path.parent.mkdir(parents=True, exist_ok=True)
+    with merged_path.open("w", encoding="utf-8") as handle:
+        for record in deduped.values():
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    summary = merge_shards_and_summarize([str(merged_path)], seed=args.seed)
+    summary_path = Path(args.summary_output)
+    summary_path.parent.mkdir(parents=True, exist_ok=True)
+    summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    backup_to_kaggle_dir(args.run_id, [merged_path, summary_path])
+    if args.hf_repo:
+        prefix = args.hf_path or args.run_id
+        _upload_hf_jsonl(args.hf_repo, f"{prefix}/merged.jsonl", merged_path)
+        _upload_hf_jsonl(args.hf_repo, f"{prefix}/baseline_summary.json", summary_path)
+    return summary
+
+
 def main(argv: list[str] | None = None) -> None:
     """CLI entrypoint."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     args = parse_args(argv)
-    summary = run_evaluation(args)
+    if args.merge_inputs:
+        summary = merge_and_export(args)
+    else:
+        if not args.model_path or not args.dataset_name or not args.output_jsonl:
+            raise ValueError(
+                "--model-path, --dataset-name, and --output-jsonl are required for evaluation"
+            )
+        summary = run_evaluation(args)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 

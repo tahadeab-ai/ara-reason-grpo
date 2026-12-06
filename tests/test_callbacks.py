@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.callbacks import GRPOMetricsAndSampleCallback, WallClockGuard
+from src.callbacks import GRPOMetricsAndSampleCallback, WallClockGuard, backup_to_kaggle_dir
 from src.train_grpo import (
     SimulateFailureCallback,
     _TeeStream,
@@ -136,6 +136,27 @@ def test_tee_stream_handles_closed_mirror_safely(tmp_path: Path) -> None:
     assert "before close" in primary.getvalue()
     assert "after close" in primary.getvalue()
     assert log_path.read_text(encoding="utf-8") == "before close\n"
+
+
+def test_backup_to_kaggle_dir_copies_files_and_checkpoint(tmp_path: Path) -> None:
+    src_dir = tmp_path / "src"
+    ckpt_dir = src_dir / "checkpoint-20"
+    ckpt_dir.mkdir(parents=True)
+    (ckpt_dir / "trainer_state.json").write_text('{"step": 20}', encoding="utf-8")
+
+    manifest = src_dir / "run_manifest.json"
+    manifest.write_text('{"run_id": "r1"}', encoding="utf-8")
+
+    backup_root = tmp_path / "kaggle_backup"
+    dest = backup_to_kaggle_dir(
+        "r1",
+        [manifest, src_dir / "nonexistent.log"],
+        checkpoint_dir=ckpt_dir,
+        backup_root=backup_root,
+    )
+    assert dest == backup_root / "r1"
+    assert (dest / "run_manifest.json").exists()
+    assert (dest / "latest_checkpoint" / "trainer_state.json").exists()
 
 
 def test_filter_supported_kwargs_drops_unknown_dataclass_and_init_keys() -> None:

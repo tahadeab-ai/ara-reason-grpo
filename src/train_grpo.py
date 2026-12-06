@@ -24,6 +24,7 @@ from src.callbacks import (
     HFSyncCallback,
     TrainerCallback,
     WallClockGuard,
+    backup_to_kaggle_dir,
     capture_env_snapshot,
 )
 from src.data_loader import format_prompt_for_qwen3, load_arabic_gsm8k
@@ -398,16 +399,22 @@ def run_training(args: argparse.Namespace) -> None:
         if not log_file.closed:
             log_file.close()
 
+        artifact_files = [
+            manifest_path,
+            env_snapshot_path,
+            log_path,
+            run_dir / "metrics_history.jsonl",
+            run_dir / "sample_completions.jsonl",
+        ]
+        backup_to_kaggle_dir(
+            run_id=run_id,
+            files=artifact_files,
+            checkpoint_dir=HFSyncCallback.find_latest_checkpoint(output_dir),
+        )
         _upload_final_artifacts(
             hf_checkpoint_repo=cfg["hf_checkpoint_repo"],
             run_id=run_id,
-            file_paths=[
-                manifest_path,
-                env_snapshot_path,
-                log_path,
-                run_dir / "metrics_history.jsonl",
-                run_dir / "sample_completions.jsonl",
-            ],
+            file_paths=artifact_files,
         )
 
 
