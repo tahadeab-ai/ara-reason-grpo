@@ -13,6 +13,7 @@ from src.train_grpo import (
     SimulateFailureCallback,
     _TeeStream,
     create_run_manifest,
+    filter_supported_kwargs,
     finalize_run_manifest,
 )
 
@@ -135,3 +136,39 @@ def test_tee_stream_handles_closed_mirror_safely(tmp_path: Path) -> None:
     assert "before close" in primary.getvalue()
     assert "after close" in primary.getvalue()
     assert log_path.read_text(encoding="utf-8") == "before close\n"
+
+
+def test_filter_supported_kwargs_drops_unknown_dataclass_and_init_keys() -> None:
+    import dataclasses
+
+    @dataclasses.dataclass
+    class MockGRPOConfig:
+        output_dir: str
+        max_completion_length: int = 512
+        beta: float = 0.0
+
+    filtered, skipped = filter_supported_kwargs(
+        MockGRPOConfig,
+        {
+            "output_dir": "out",
+            "max_prompt_length": 256,
+            "max_completion_length": 384,
+            "beta": 0.0,
+        },
+    )
+    assert filtered == {"output_dir": "out", "max_completion_length": 384, "beta": 0.0}
+    assert skipped == ["max_prompt_length"]
+    cfg = MockGRPOConfig(**filtered)
+    assert cfg.max_completion_length == 384
+
+    class MockTrainer:
+        def __init__(self, model: str, tokenizer: str) -> None:
+            self.model = model
+            self.tokenizer = tokenizer
+
+    t_filtered, t_skipped = filter_supported_kwargs(
+        MockTrainer,
+        {"model": "qwen", "tokenizer": "tok", "processing_class": "tok"},
+    )
+    assert t_filtered == {"model": "qwen", "tokenizer": "tok"}
+    assert t_skipped == ["processing_class"]

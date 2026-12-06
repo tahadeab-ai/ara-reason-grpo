@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import inspect
 import json
 import logging
 import subprocess
@@ -11,6 +13,11 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
+
+try:
+    import unsloth  # noqa: F401
+except ImportError:
+    pass
 
 from src.callbacks import (
     GRPOMetricsAndSampleCallback,
@@ -91,6 +98,26 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Optional override for config max_steps",
     )
     return parser.parse_args(argv)
+
+
+def filter_supported_kwargs(
+    target_cls: Any,
+    kwargs: dict[str, Any],
+) -> tuple[dict[str, Any], list[str]]:
+    """Filter `kwargs` to parameters accepted by `target_cls` (dataclass or __init__)."""
+    if dataclasses.is_dataclass(target_cls):
+        supported = {f.name for f in dataclasses.fields(target_cls)}
+    else:
+        params = inspect.signature(target_cls.__init__).parameters
+        if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+            return dict(kwargs), []
+        supported = set(params.keys()) - {"self"}
+
+    filtered = {k: v for k, v in kwargs.items() if k in supported}
+    skipped = [k for k in kwargs if k not in supported]
+    if skipped:
+        logger.info("Skipping unsupported %s kwargs: %s", target_cls.__name__, skipped)
+    return filtered, skipped
 
 
 def generate_run_id() -> str:
@@ -280,26 +307,28 @@ def run_training(args: argparse.Namespace) -> None:
         ]
         train_dataset = Dataset.from_list(train_records)
 
-        grpo_args = GRPOConfig(
-            output_dir=str(output_dir),
-            learning_rate=float(cfg["learning_rate"]),
-            per_device_train_batch_size=int(cfg["per_device_train_batch_size"]),
-            gradient_accumulation_steps=int(cfg["gradient_accumulation_steps"]),
-            num_generations=int(cfg["num_generations"]),
-            max_prompt_length=int(cfg["max_prompt_length"]),
-            max_completion_length=int(cfg["max_completion_length"]),
-            max_steps=int(cfg["max_steps"]),
-            max_grad_norm=float(cfg["max_grad_norm"]),
-            beta=float(cfg["beta"]),
-            optim=str(cfg["optim"]),
-            fp16=bool(cfg.get("fp16", True)),
-            bf16=bool(cfg.get("bf16", False)),
-            save_total_limit=int(cfg.get("save_total_limit", 1)),
-            use_vllm=bool(cfg.get("use_vllm", False)),
-            logging_steps=1,
-            seed=int(cfg.get("seed", 42)),
-            report_to="none",
-        )
+        grpo_kwargs = {
+            "output_dir": str(output_dir),
+            "learning_rate": float(cfg["learning_rate"]),
+            "per_device_train_batch_size": int(cfg["per_device_train_batch_size"]),
+            "gradient_accumulation_steps": int(cfg["gradient_accumulation_steps"]),
+            "num_generations": int(cfg["num_generations"]),
+            "max_prompt_length": int(cfg["max_prompt_length"]),
+            "max_completion_length": int(cfg["max_completion_length"]),
+            "max_steps": int(cfg["max_steps"]),
+            "max_grad_norm": float(cfg["max_grad_norm"]),
+            "beta": float(cfg["beta"]),
+            "optim": str(cfg["optim"]),
+            "fp16": bool(cfg.get("fp16", True)),
+            "bf16": bool(cfg.get("bf16", False)),
+            "save_total_limit": int(cfg.get("save_total_limit", 1)),
+            "use_vllm": bool(cfg.get("use_vllm", False)),
+            "logging_steps": 1,
+            "seed": int(cfg.get("seed", 42)),
+            "report_to": "none",
+        }
+        filtered_grpo_kwargs, _ = filter_supported_kwargs(GRPOConfig, grpo_kwargs)
+        grpo_args = GRPOConfig(**filtered_grpo_kwargs)
 
         wall_clock_guard = WallClockGuard(
             max_wall_clock_minutes=float(cfg["max_wall_clock_minutes"]),
@@ -324,20 +353,26 @@ def run_training(args: argparse.Namespace) -> None:
         if args.simulate_failure_at_step is not None:
             callbacks.append(SimulateFailureCallback(args.simulate_failure_at_step))
 
-        trainer = GRPOTrainer(
-            model=model,
-            processing_class=tokenizer,
-            reward_funcs=[
+        trainer_kwargs: dict[str, Any] = {
+            "model": model,
+            "reward_funcs": [
                 format_reward,
                 arabic_consistency_reward,
                 numeric_format_reward,
                 correctness_reward,
                 repetition_penalty_reward,
             ],
-            args=grpo_args,
-            train_dataset=train_dataset,
-            callbacks=callbacks,
-        )
+            "args": grpo_args,
+            "train_dataset": train_dataset,
+            "callbacks": callbacks,
+        }
+        trainer_params = inspect.signature(GRPOTrainer.__init__).parameters
+        if "processing_class" in trainer_params:
+            trainer_kwargs["processing_class"] = tokenizer
+        else:
+            trainer_kwargs["tokenizer"] = tokenizer
+        filtered_trainer_kwargs, _ = filter_supported_kwargs(GRPOTrainer, trainer_kwargs)
+        trainer = GRPOTrainer(**filtered_trainer_kwargs)
 
         trainer.train(resume_from_checkpoint=resume_path)
         stop_reason = (
