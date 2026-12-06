@@ -20,6 +20,7 @@ _LOOSE_TAGS_RE = re.compile(
     r"<think>(.*?)</think>\s*<answer>(.*?)</answer>",
     re.DOTALL,
 )
+_ANSWER_TAG_RE = re.compile(r"<answer>(.*?)</answer>", re.DOTALL)
 _NUMBER_OR_FRACTION_RE = re.compile(
     r"[-+]?\d+(?:\.\d+)?(?:\s*/\s*[-+]?\d+(?:\.\d+)?)?"
 )
@@ -54,6 +55,16 @@ def extract_tags(completion: str) -> tuple[str | None, str | None, bool]:
         return loose_match.group(1).strip(), loose_match.group(2).strip(), False
 
     return None, None, False
+
+
+def extract_answer_tag(completion: str) -> str | None:
+    """Extract a single `<answer>...</answer>` block independently of `<think>`."""
+    if not isinstance(completion, str):
+        return None
+    if completion.count("<answer>") != 1 or completion.count("</answer>") != 1:
+        return None
+    match = _ANSWER_TAG_RE.search(completion)
+    return match.group(1).strip() if match is not None else None
 
 
 def extract_final_number(answer_text: str) -> float | None:
@@ -141,7 +152,7 @@ def numeric_format_reward(completions: Sequence[Any], **kwargs: Any) -> list[flo
     scores: list[float] = []
     for comp in completions:
         text = _completion_to_str(comp)
-        _, answer_text, _ = extract_tags(text)
+        answer_text = extract_answer_tag(text)
         if answer_text is not None and extract_final_number(answer_text) is not None:
             scores.append(0.4)
         else:
@@ -163,7 +174,7 @@ def correctness_reward(
     scores: list[float] = []
     for comp, gt in zip(completions, gt_list, strict=True):
         text = _completion_to_str(comp)
-        _, answer_text, _ = extract_tags(text)
+        answer_text = extract_answer_tag(text)
         pred_val = extract_final_number(answer_text) if answer_text is not None else None
         gt_val = extract_final_number(str(gt)) if gt is not None else None
         if pred_val is not None and gt_val is not None and abs(pred_val - gt_val) <= 1e-4:

@@ -10,7 +10,13 @@ REVISION="7004c5c0783fb16da73e62f5a47cab1c0820fae2"
 HF_REPO="tahadhiab/ara-reason-grpo-checkpoints"
 MODEL="unsloth/Qwen3-1.7B"
 
-echo "=== Step 1: Archive pinned dataset snapshot + eval_manifest.json ==="
+echo "=== Step A: 5-step GRPO sanity verification (enable_thinking=True) ==="
+CUDA_VISIBLE_DEVICES=0 python -m src.train_grpo \
+  --config configs/grpo_t4_smoke.yaml \
+  --run-id smoke_fix_verify \
+  --max-steps 5
+
+echo "=== Step B.1: Archive pinned dataset snapshot + eval_manifest.json ==="
 python -m src.data_loader \
   --archive-snapshot \
   --dataset-name "$DATASET" \
@@ -18,7 +24,7 @@ python -m src.data_loader \
   --output-dir /kaggle/working/kaggle_backup/dataset_snapshot \
   --hf-repo "$HF_REPO"
 
-echo "=== Step 2: Run Phase 1 Baseline Evaluation across 2 parallel T4 shards ==="
+echo "=== Step B.2: Run Phase 1 Baseline Evaluation across 2 parallel T4 shards ==="
 CUDA_VISIBLE_DEVICES=0 python -m src.resumable_eval \
   --model-path "$MODEL" \
   --dataset-name "$DATASET" \
@@ -49,7 +55,7 @@ CUDA_VISIBLE_DEVICES=1 python -m src.resumable_eval \
 
 wait
 
-echo "=== Step 3: Merge shards, summarize, upload to HF, and back up ==="
+echo "=== Step B.3: Merge shards, summarize, upload to HF, and back up ==="
 python -m src.resumable_eval \
   --merge-inputs outputs/eval_baseline_shard_0.jsonl outputs/eval_baseline_shard_1.jsonl \
   --merged-output outputs/eval_baseline_merged.jsonl \
@@ -59,4 +65,4 @@ python -m src.resumable_eval \
   --run-id eval_baseline
 
 cp -f /kaggle/working/kaggle_backup/dataset_snapshot/eval_manifest.json /kaggle/working/kaggle_backup/eval_baseline/eval_manifest.json
-echo "=== Phase 1 Baseline Evaluation Complete ==="
+echo "=== Step A + Phase 1 Baseline Evaluation Complete ==="

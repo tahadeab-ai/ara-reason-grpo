@@ -129,7 +129,7 @@ def load_arabic_gsm8k(
 
 
 def format_prompt_for_qwen3(tokenizer: Any, question: str) -> str:
-    """Format a math question using Qwen3 chat template without emitting duplicate <think> tags."""
+    """Format a math question using Qwen3 chat template with thinking mode enabled."""
     messages = [
         {"role": "system", "content": ARABIC_SYSTEM_PROMPT},
         {"role": "user", "content": question},
@@ -139,7 +139,7 @@ def format_prompt_for_qwen3(tokenizer: Any, question: str) -> str:
             messages,
             tokenize=False,
             add_generation_prompt=True,
-            enable_thinking=False,
+            enable_thinking=True,
         )
     except TypeError:
         prompt = tokenizer.apply_chat_template(

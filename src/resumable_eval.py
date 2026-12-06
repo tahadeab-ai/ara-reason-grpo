@@ -11,7 +11,7 @@ from typing import Any
 
 from src.callbacks import backup_to_kaggle_dir
 from src.data_loader import format_prompt_for_qwen3, load_arabic_gsm8k
-from src.rewards import compute_all_rewards, extract_final_number, extract_tags
+from src.rewards import compute_all_rewards, extract_answer_tag, extract_final_number, extract_tags
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +90,8 @@ def filter_shard_and_pending(
 
 def evaluate_row_record(row: dict[str, Any], completion: str) -> dict[str, Any]:
     """Score a single completion and construct the output JSONL record."""
-    think_text, answer_text, is_strict = extract_tags(completion)
+    think_text, _, is_strict = extract_tags(completion)
+    answer_text = extract_answer_tag(completion)
     extracted_answer = extract_final_number(answer_text) if answer_text is not None else None
     rewards = compute_all_rewards(completion, str(row["ground_truth"]))
     return {

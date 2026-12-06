@@ -115,13 +115,14 @@ def test_format_prompt_for_qwen3_handles_enable_thinking() -> None:
                     "enable_thinking": enable_thinking,
                 }
             )
-            suffix = "<think>" if enable_thinking else ""
+            suffix = "" if enable_thinking else "<think>\n\n</think>\n\n"
             return f"<|system|>{messages[0]['content']}<|user|>{messages[1]['content']}{suffix}"
 
     tok = MockQwen3Tokenizer()
     prompt = format_prompt_for_qwen3(tok, "ما ناتج 2 + 2؟")
-    assert tok.calls[0]["enable_thinking"] is False
+    assert tok.calls[0]["enable_thinking"] is True
     assert tok.calls[0]["messages"][0]["content"] == ARABIC_SYSTEM_PROMPT
+    assert "<think>\n\n</think>" not in prompt
     assert not prompt.rstrip().endswith("<think>")
 
 

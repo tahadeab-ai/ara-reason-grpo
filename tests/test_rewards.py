@@ -160,3 +160,13 @@ def test_trl_chat_message_completions_supported() -> None:
     assert correctness_reward(chat_completions, ["30"]) == [2.0]
     assert arabic_consistency_reward(chat_completions)[0] == pytest.approx(0.4)
     assert repetition_penalty_reward(chat_completions) == [0.0]
+
+
+def test_answer_only_without_think_scores_numeric_and_correctness_only() -> None:
+    completion = "الإجابة النهائية هي <answer>42</answer>"
+    rewards = compute_all_rewards(completion, "42")
+    assert rewards["format"] == pytest.approx(0.0)
+    assert rewards["arabic_consistency"] == pytest.approx(0.0)
+    assert rewards["numeric_format"] == pytest.approx(0.4)
+    assert rewards["correctness"] == pytest.approx(2.0)
+    assert rewards["repetition_penalty"] == pytest.approx(0.0)
