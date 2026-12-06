@@ -1,0 +1,26 @@
+# ara-reason-grpo
+
+Arabic mathematical reasoning with Group Relative Policy Optimization (GRPO) on `unsloth/Qwen3-1.7B`, engineered for Kaggle T4 (16GB VRAM) GPUs.
+
+## Overview
+
+This repository trains and evaluates an Arabic math reasoning model using 4-bit QLoRA and GRPO on `IFM/Arabic-gsm8k_verified` (fallback: `Omartificial-Intelligence-Space/Arabic-gsm8k`). All configurations, memory budgets, and logging workflows are tailored for Kaggle's T4 / T4x2 environment and 12-hour session limits.
+
+## Architecture
+
+- **Base Model**: `unsloth/Qwen3-1.7B` (4-bit QLoRA, `fp16=true`, `bf16=false`, `lora_rank=16`, `paged_adamw_8bit`).
+- **Compute Target**: Single-GPU T4 processes (`CUDA_VISIBLE_DEVICES=0/1` on T4x2 for parallel ablations or 2-shard evaluation). TPU v3-8 is excluded (see [docs/DECISIONS.md](docs/DECISIONS.md)).
+- **Configs**:
+  - [configs/grpo_t4_smoke.yaml](configs/grpo_t4_smoke.yaml) — 20-step smoke test & `use_vllm` gate benchmark.
+  - [configs/grpo_t4_full.yaml](configs/grpo_t4_full.yaml) — 1000-step full run with 10h 40m wall-clock safety cutoff.
+- **Provenance**: Immutable `runs/<run_id>/` logs and checkpoints pushed to Hugging Face Hub (`tahadhiab/ara-reason-grpo-checkpoints`).
+
+## Phase Status
+
+| Phase | Description | Status |
+| --- | --- | --- |
+| Phase 0 | Repo scaffolding, configs, decisions, CI, dataset revision pinning | In Progress |
+| Phase 1 | Reward functions, prompt formatting, and unit tests | Pending |
+| Phase 2 | T4 smoke test & `use_vllm` benchmark | Pending |
+| Phase 3 | Full GRPO training & checkpointing on Kaggle T4 | Pending |
+| Phase 4 | Evaluation, error analysis, and public model release | Pending |

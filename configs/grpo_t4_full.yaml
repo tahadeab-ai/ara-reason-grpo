@@ -1,0 +1,42 @@
+# GRPO Full Training Configuration (Kaggle T4, 16GB VRAM)
+
+# Model & Dataset
+model_name: "unsloth/Qwen3-1.7B"
+dataset_name: "IFM/Arabic-gsm8k_verified"
+dataset_fallback: "Omartificial-Intelligence-Space/Arabic-gsm8k"
+dataset_revision: null  # To be pinned to exact HF commit hash in Phase 0
+
+# Hugging Face Repositories
+hf_checkpoint_repo: "tahadhiab/ara-reason-grpo-checkpoints"
+hf_public_repo: "tahadhiab/ara-reason-qwen3-1.7b-grpo"
+
+# Precision & Inference Engine
+load_in_4bit: true
+fp16: true
+bf16: false
+use_vllm: false  # Gate switch: benchmark true vs false in smoke test
+vllm_gpu_memory_utilization: 0.6
+
+# LoRA & Optimizer
+lora_rank: 16
+lora_alpha: 16
+optim: "paged_adamw_8bit"
+learning_rate: 5.0e-6
+max_grad_norm: 0.5
+beta: 0.0
+
+# GRPO Generation & Batching
+num_generations: 4
+max_prompt_length: 256
+max_completion_length: 512
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+
+# Run Limits & Checkpointing
+max_steps: 1000
+max_train_samples: null
+save_interval_minutes: 25
+max_wall_clock_minutes: 640  # 10h 40m safety cutoff before Kaggle's 12h limit
+save_total_limit: 1
+sample_log_steps: 50
+seed: 42
