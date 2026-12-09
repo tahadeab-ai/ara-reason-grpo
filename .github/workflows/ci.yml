@@ -28,3 +28,6 @@ jobs:
       - name: Run pytest
         run: |
           pytest -v || [ $? -eq 5 ]
+
+      - name: Run synthetic CPU evaluation smoke tests
+        run: python -B -S -m scripts.cpu_smoke
