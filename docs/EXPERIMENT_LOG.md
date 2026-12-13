@@ -11,3 +11,24 @@ Environment: Kaggle Python `3.13.16`, `torch 2.11.0+cu130`, `CUDA 13.0`, `unslot
 | Gate 3 | `smoke_gate_3_resume` | `--resume --max-steps 25` from step-20 checkpoint | **PASS** (`completed`, 0 OOM) | Resumed at **step 21**, finished **step 25**; Peak VRAM: `1,810.46 MB`; `9.76 sec/step`; `nan_steps=0` |
 | Gate 4 | `smoke_gate_4_crash` | `--simulate-failure-at-step 2` | **PASS** | `run_manifest.json` (`step: 2`, `stop_reason: exception: RuntimeError: Simulated failure gate test`), `stdout_stderr.log`, `env_snapshot.txt`, `metrics_history.jsonl` uploaded to `runs/smoke_gate_4_crash/` |
 | Gate 5 | N/A | Pin `IFM/Arabic-gsm8k_verified` commit SHA | **PASS** | Pinned `7004c5c0783fb16da73e62f5a47cab1c0820fae2` (`main_train`: 7,473, `main_test`: 1,306, `socratic_test`: 1,319) in both YAML configs |
+
+## Phase 1 — `smoke_fix_verify` & Full Baseline (`v0.2.0-baseline`)
+
+### Step A: `smoke_fix_verify` (5 steps, `configs/grpo_t4_smoke.yaml`)
+- **Run ID**: `smoke_fix_verify` (`completed`, `nan_steps=0`, Peak VRAM: `1,774.97 MB`)
+- **Step 2 signal**: `reward=0.6` (`correctness=0.5`, `numeric_format=0.1`), `grad_norm=0.2677`, `frac_reward_zero_std=0.0`, `clipped_ratio=0.75`
+- **Diagnosis on steps 1, 3, 4, 5**: `frac_reward_zero_std=1.0` (4/5 mean `0.80`) with `completions/clipped_ratio=1.0` at `max_completion_length=384` because base `Qwen3-1.7B` thinks in English (`<think>Okay, let's try...`) and hits the 384-token cap before `</think><answer>`.
+- **Fix**: Updated `configs/grpo_t4_smoke.yaml` to match `configs/grpo_t4_full.yaml` (`max_completion_length: 640`, `num_generations: 6`).
+
+### Step B: Full Baseline Evaluation (`unsloth/Qwen3-1.7B`, 2-shard T4x2, `max_new_tokens=512`)
+- **Dataset Snapshot**: Archived `dataset_snapshot/` (`train.parquet`, `test.parquet`, `sample_problems.parquet`, `eval_manifest.json`) on `tahadhiab/ara-reason-grpo-checkpoints`.
+- **Test Coverage**: `1,306 / 1,306` unique `problem_id`s matching `docs/eval_manifest.json` (`0` duplicates).
+
+| Metric | Baseline (`unsloth/Qwen3-1.7B`) |
+| --- | --- |
+| Accuracy | **37.83%** (95% Bootstrap CI: `[35.07%, 40.51%]`) |
+| Format Compliance (`<think>...</think><answer>...</answer>`) | **19.91%** |
+| Mean Arabic Consistency Score | **0.0007** |
+| English Leakage Rate (`[A-Za-z]{3,}`) | **100.00%** (1,306 / 1,306) |
+| CJK Leakage Rate | **0.23%** (3 / 1,306) |
+| Mean `<think>` Length (all rows) | **231.5 chars** |

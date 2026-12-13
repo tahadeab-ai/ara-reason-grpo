@@ -19,8 +19,8 @@ This repository trains and evaluates an Arabic math reasoning model using 4-bit 
 
 | Phase | Description | Status |
 | --- | --- | --- |
-| Phase 0 | Repo scaffolding, configs, decisions, CI, dataset revision pinning | In Progress |
-| Phase 1 | Reward functions, prompt formatting, and unit tests | Pending |
-| Phase 2 | T4 smoke test & `use_vllm` benchmark | Pending |
-| Phase 3 | Full GRPO training & checkpointing on Kaggle T4 | Pending |
-| Phase 4 | Evaluation, error analysis, and public model release | Pending |
+| Phase 0 | Repo scaffolding, configs, decisions, CI, dataset revision pinning | Done |
+| Phase 1 | Reward functions, prompt formatting, `smoke_fix_verify`, and full Baseline (`37.83%` acc, `19.91%` format) | Done (`v0.2.0-baseline`) |
+| Phase 2 | Full GRPO training & checkpointing on Kaggle T4 (`configs/grpo_t4_full.yaml`) | In Progress |
+| Phase 3 | Final evaluation, automated reporting, and model card | Pending |
+| Phase 4 | GGUF export (`Q4_K_M` & `Q8_0`), public HF publishing, and `v1.0.0` release | Pending |
