@@ -32,3 +32,9 @@ Environment: Kaggle Python `3.13.16`, `torch 2.11.0+cu130`, `CUDA 13.0`, `unslot
 | English Leakage Rate (`[A-Za-z]{3,}`) | **100.00%** (1,306 / 1,306) |
 | CJK Leakage Rate | **0.23%** (3 / 1,306) |
 | Mean `<think>` Length (all rows) | **231.5 chars** |
+
+## Phase 2 — Full GRPO Training (`configs/grpo_t4_full.yaml`, 1,000 Steps)
+
+| Batch | Run ID | Steps | Stop Reason | Key Metrics |
+| --- | --- | --- | --- | --- |
+| Batch 1 | `grpo_full_batch_1` | `1 -> 822` | `wall_clock_limit` (10h 40m) | `nan_steps=0`; `mean_dead_group_ratio=0.1490`; step 822: `format=0.479`, `numeric=0.383`, `correctness=1.083`, `clipped_ratio=0.042` |
