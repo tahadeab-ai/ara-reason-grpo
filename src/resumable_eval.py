@@ -159,6 +159,39 @@ def _generate_batch(
     return tokenizer.batch_decode(generated_ids, skip_special_tokens=True)
 
 
+def _is_peft_adapter_dir(model_path: str | Path) -> bool:
+    """Return True when `model_path` is a local PEFT adapter directory."""
+    return (Path(model_path) / "adapter_config.json").exists()
+
+
+def _load_model_and_tokenizer(model_path: str) -> tuple[Any, Any]:
+    """Load tokenizer and either a base CausalLM or a PEFT LoRA adapter model."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(model_path)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    tokenizer.padding_side = "left"
+
+    if _is_peft_adapter_dir(model_path):
+        from peft import AutoPeftModelForCausalLM
+
+        model = AutoPeftModelForCausalLM.from_pretrained(
+            model_path,
+            torch_dtype=torch.float16,
+            device_map="auto",
+        )
+    else:
+        model = AutoModelForCausalLM.from_pretrained(
+            model_path,
+            torch_dtype=torch.float16,
+            device_map="auto",
+        )
+    model.eval()
+    return model, tokenizer
+
+
 def run_evaluation(args: argparse.Namespace) -> dict[str, Any]:
     """Execute resumable sharded evaluation and return summary metrics."""
     output_path = Path(args.output_jsonl)
@@ -184,20 +217,7 @@ def run_evaluation(args: argparse.Namespace) -> dict[str, Any]:
         logger.info("All rows for shard %d/%d already completed.", args.shard_id, args.num_shards)
         return merge_shards_and_summarize([str(output_path)], seed=args.seed)
 
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-
-    tokenizer = AutoTokenizer.from_pretrained(args.model_path)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "left"
-
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model_path,
-        torch_dtype=torch.float16,
-        device_map="auto",
-    )
-    model.eval()
+    model, tokenizer = _load_model_and_tokenizer(args.model_path)
 
     processed_since_sync = 0
     try:
@@ -326,7 +346,7 @@ def merge_and_export(args: argparse.Namespace) -> dict[str, Any]:
     if args.hf_repo:
         prefix = args.hf_path or args.run_id
         _upload_hf_jsonl(args.hf_repo, f"{prefix}/merged.jsonl", merged_path)
-        _upload_hf_jsonl(args.hf_repo, f"{prefix}/baseline_summary.json", summary_path)
+        _upload_hf_jsonl(args.hf_repo, f"{prefix}/{summary_path.name}", summary_path)
     return summary
 
 

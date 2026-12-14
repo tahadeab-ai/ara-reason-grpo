@@ -38,3 +38,4 @@ Environment: Kaggle Python `3.13.16`, `torch 2.11.0+cu130`, `CUDA 13.0`, `unslot
 | Batch | Run ID | Steps | Stop Reason | Key Metrics |
 | --- | --- | --- | --- | --- |
 | Batch 1 | `grpo_full_batch_1` | `1 -> 822` | `wall_clock_limit` (10h 40m) | `nan_steps=0`; `mean_dead_group_ratio=0.1490`; step 822: `format=0.479`, `numeric=0.383`, `correctness=1.083`, `clipped_ratio=0.042` |
+| Batch 2 | `grpo_full_batch_2` | `823 -> 1000` | `completed` | `nan_steps=0`; `mean_dead_group_ratio=0.0674`; step 1000: `format=0.229`, `numeric=0.183`, `correctness=0.917` (step 999: `format=0.479`, `correctness=1.417`) |

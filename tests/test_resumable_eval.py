@@ -99,3 +99,11 @@ def test_merge_shards_and_summarize_dedupes_and_computes_bootstrap_ci(tmp_path: 
 
     ci_low, ci_high = summary["accuracy_ci_95"]
     assert 0.0 <= ci_low <= summary["accuracy"] <= ci_high <= 1.0
+
+
+def test_is_peft_adapter_dir(tmp_path: Path) -> None:
+    from src.resumable_eval import _is_peft_adapter_dir
+
+    assert not _is_peft_adapter_dir(tmp_path)
+    (tmp_path / "adapter_config.json").write_text("{}", encoding="utf-8")
+    assert _is_peft_adapter_dir(tmp_path)
