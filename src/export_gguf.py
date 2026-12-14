@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -33,8 +34,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--work-dir",
-        default="outputs/export_gguf",
-        help="Local working directory for downloaded checkpoint and exported files",
+        default="/tmp/export_gguf",
+        help="Working directory for downloaded checkpoint and exported files",
     )
     parser.add_argument(
         "--backup-dir",
@@ -86,8 +87,50 @@ def validate_export_config(args: argparse.Namespace) -> None:
         )
 
 
-def _find_gguf_files(directory: Path) -> list[Path]:
-    return sorted(directory.glob("*.gguf"))
+def _run(cmd: list[str]) -> None:
+    logger.info("Running: %s", " ".join(cmd))
+    subprocess.run(cmd, check=True)
+
+
+def _prepare_llama_cpp(llama_dir: Path) -> tuple[Path, Path]:
+    """Clone llama.cpp (if needed) and build llama-quantize without CUDA/CURL."""
+    if not (llama_dir / "convert_hf_to_gguf.py").exists():
+        _run(
+            [
+                "git",
+                "clone",
+                "--depth",
+                "1",
+                "https://github.com/ggml-org/llama.cpp.git",
+                str(llama_dir),
+            ]
+        )
+    build_dir = llama_dir / "build"
+    quant_bin = build_dir / "bin" / "llama-quantize"
+    if not quant_bin.exists():
+        _run(
+            [
+                "cmake",
+                "-B",
+                str(build_dir),
+                "-S",
+                str(llama_dir),
+                "-DLLAMA_CURL=OFF",
+                "-DGGML_CUDA=OFF",
+            ]
+        )
+        _run(
+            [
+                "cmake",
+                "--build",
+                str(build_dir),
+                "--target",
+                "llama-quantize",
+                "-j",
+                "4",
+            ]
+        )
+    return llama_dir / "convert_hf_to_gguf.py", quant_bin
 
 
 def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
@@ -100,6 +143,7 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
     ckpt_root = work_dir / "ckpt"
     merged_dir = work_dir / "merged_16bit"
     gguf_dir = work_dir / "gguf"
+    llama_dir = work_dir / "llama.cpp"
     backup_dir = Path(args.backup_dir)
     for d in (work_dir, ckpt_root, merged_dir, gguf_dir):
         d.mkdir(parents=True, exist_ok=True)
@@ -107,52 +151,71 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
     api = HfApi()
     api.create_repo(repo_id=args.public_repo, repo_type="model", private=False, exist_ok=True)
 
-    logger.info("Downloading %s/%s...", args.checkpoint_repo, args.checkpoint_subdir)
-    snapshot_download(
-        repo_id=args.checkpoint_repo,
-        repo_type="model",
-        local_dir=str(ckpt_root),
-        allow_patterns=[f"{args.checkpoint_subdir}/*"],
-    )
-    adapter_dir = ckpt_root / args.checkpoint_subdir
-    if not (adapter_dir / "adapter_config.json").exists():
-        raise FileNotFoundError(f"adapter_config.json not found in {adapter_dir}")
+    existing_files = set(api.list_repo_files(args.public_repo, repo_type="model"))
+    if "model.safetensors" in existing_files:
+        logger.info("Merged weights already on %s; downloading merged_16bit...", args.public_repo)
+        snapshot_download(
+            repo_id=args.public_repo,
+            repo_type="model",
+            local_dir=str(merged_dir),
+            ignore_patterns=["*.gguf", "eval_results/*", "docs/*"],
+        )
+    else:
+        logger.info("Downloading %s/%s...", args.checkpoint_repo, args.checkpoint_subdir)
+        snapshot_download(
+            repo_id=args.checkpoint_repo,
+            repo_type="model",
+            local_dir=str(ckpt_root),
+            allow_patterns=[f"{args.checkpoint_subdir}/*"],
+        )
+        adapter_dir = ckpt_root / args.checkpoint_subdir
+        if not (adapter_dir / "adapter_config.json").exists():
+            raise FileNotFoundError(f"adapter_config.json not found in {adapter_dir}")
 
-    from unsloth import FastLanguageModel
+        from unsloth import FastLanguageModel
 
-    model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name=str(adapter_dir),
-        max_seq_length=args.max_seq_length,
-        dtype=None,
-        load_in_4bit=True,
-    )
+        model, tokenizer = FastLanguageModel.from_pretrained(
+            model_name=str(adapter_dir),
+            max_seq_length=args.max_seq_length,
+            dtype=None,
+            load_in_4bit=True,
+        )
+        logger.info("Saving merged 16-bit weights to %s...", merged_dir)
+        model.save_pretrained_merged(str(merged_dir), tokenizer, save_method="merged_16bit")
+        api.upload_folder(
+            folder_path=str(merged_dir),
+            repo_id=args.public_repo,
+            repo_type="model",
+        )
 
-    logger.info("Saving merged 16-bit weights to %s...", merged_dir)
-    model.save_pretrained_merged(str(merged_dir), tokenizer, save_method="merged_16bit")
-    api.upload_folder(
-        folder_path=str(merged_dir),
-        repo_id=args.public_repo,
-        repo_type="model",
-    )
+    convert_script, quant_bin = _prepare_llama_cpp(llama_dir)
+    f16_gguf = gguf_dir / "model-f16.gguf"
+    if not f16_gguf.exists():
+        _run(
+            [
+                "python",
+                str(convert_script),
+                str(merged_dir),
+                "--outfile",
+                str(f16_gguf),
+                "--outtype",
+                "f16",
+            ]
+        )
 
     exported_ggufs: list[str] = []
     repo_slug = args.public_repo.split("/")[-1]
     for quant in args.quants:
-        q_lower = quant.lower()
         q_upper = quant.upper()
-        q_out_dir = gguf_dir / q_lower
-        q_out_dir.mkdir(parents=True, exist_ok=True)
-        logger.info("Exporting GGUF (%s) to %s...", q_upper, q_out_dir)
-        model.save_pretrained_gguf(str(q_out_dir), tokenizer, quantization_method=q_lower)
-        candidates = _find_gguf_files(q_out_dir)
-        if not candidates:
-            candidates = _find_gguf_files(work_dir)
-        if not candidates:
-            raise FileNotFoundError(f"No .gguf file produced for quantization {q_upper}")
-        src_gguf = candidates[-1]
         target_name = f"{repo_slug}-{q_upper}.gguf"
+        out_gguf = gguf_dir / target_name
+        if q_upper == "F16":
+            shutil.copy2(f16_gguf, out_gguf)
+        else:
+            _run([str(quant_bin), str(f16_gguf), str(out_gguf), q_upper])
+
         api.upload_file(
-            path_or_fileobj=str(src_gguf),
+            path_or_fileobj=str(out_gguf),
             path_in_repo=target_name,
             repo_id=args.public_repo,
             repo_type="model",
@@ -160,7 +223,7 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
         exported_ggufs.append(target_name)
         try:
             backup_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_gguf, backup_dir / target_name)
+            shutil.copy2(out_gguf, backup_dir / target_name)
         except OSError as exc:
             logger.warning("Backup copy failed for %s: %s", target_name, exc)
 
