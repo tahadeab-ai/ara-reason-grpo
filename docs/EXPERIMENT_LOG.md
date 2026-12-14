@@ -39,3 +39,17 @@ Environment: Kaggle Python `3.13.16`, `torch 2.11.0+cu130`, `CUDA 13.0`, `unslot
 | --- | --- | --- | --- | --- |
 | Batch 1 | `grpo_full_batch_1` | `1 -> 822` | `wall_clock_limit` (10h 40m) | `nan_steps=0`; `mean_dead_group_ratio=0.1490`; step 822: `format=0.479`, `numeric=0.383`, `correctness=1.083`, `clipped_ratio=0.042` |
 | Batch 2 | `grpo_full_batch_2` | `823 -> 1000` | `completed` | `nan_steps=0`; `mean_dead_group_ratio=0.0674`; step 1000: `format=0.229`, `numeric=0.183`, `correctness=0.917` (step 999: `format=0.479`, `correctness=1.417`) |
+
+## Phase 3 — Final GRPO Evaluation & Automated Reporting (`main_test`, N = 1,306)
+
+- **Test Coverage**: `1,306 / 1,306` unique `problem_id`s matching `docs/eval_manifest.json` (`0` duplicates).
+- **Charts**: [docs/assets/reward_curves.png](docs/assets/reward_curves.png), [docs/assets/baseline_vs_grpo.png](docs/assets/baseline_vs_grpo.png)
+
+| Metric | Baseline (`Qwen3-1.7B`) | GRPO (`step 1000`) | Delta |
+| --- | --- | --- | --- |
+| Accuracy (95% Bootstrap CI) | 37.83% `[35.07%, 40.51%]` | **53.06%** `[50.54%, 55.59%]` | **+15.24 pp** |
+| Format Compliance (`<think>...</think><answer>...</answer>`) | 19.91% | **70.29%** | **+50.38 pp** |
+| Mean Arabic Consistency Score | 0.0007 | **0.0037** | **+0.0030** |
+| English Leakage Rate (`[A-Za-z]{3,}`) | 100.00% | 100.00% | 0.00 pp |
+| CJK Leakage Rate | 0.23% | **0.08%** | **-0.15 pp** |
+| Mean `<think>` Length | 231.5 chars | **637.0 chars** | **+405.5 chars** |

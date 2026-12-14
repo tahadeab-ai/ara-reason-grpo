@@ -22,5 +22,18 @@ This repository trains and evaluates an Arabic math reasoning model using 4-bit 
 | Phase 0 | Repo scaffolding, configs, decisions, CI, dataset revision pinning | Done |
 | Phase 1 | Reward functions, prompt formatting, `smoke_fix_verify`, and full Baseline (`37.83%` acc, `19.91%` format) | Done (`v0.2.0-baseline`) |
 | Phase 2 | Full GRPO training & checkpointing on Kaggle T4 (`configs/grpo_t4_full.yaml`) | Done (`1,000` steps) |
-| Phase 3 | Final evaluation, automated reporting, and model card | In Progress |
-| Phase 4 | GGUF export (`Q4_K_M` & `Q8_0`), public HF publishing, and `v1.0.0` release | Pending |
+| Phase 3 | Final evaluation, automated reporting, and model card | Done (`53.06%` acc, `70.29%` format) |
+| Phase 4 | GGUF export (`Q4_K_M` & `Q8_0`), public HF publishing, and `v1.0.0` release | In Progress |
+
+## Results (`IFM/Arabic-gsm8k_verified`, N = 1,306)
+
+| Metric | Baseline (`Qwen3-1.7B`) | GRPO (`step 1000`) | Delta |
+| --- | --- | --- | --- |
+| **Accuracy (95% Bootstrap CI)** | 37.83% `[35.07%, 40.51%]` | **53.06%** `[50.54%, 55.59%]` | **+15.24 pp** |
+| **Format Compliance** | 19.91% | **70.29%** | **+50.38 pp** |
+| **Mean Arabic Consistency** | 0.0007 | **0.0037** | **+0.0030** |
+| **CJK Leakage Rate** | 0.23% | **0.08%** | **-0.15 pp** |
+| **Mean `<think>` Length** | 231.5 chars | **637.0 chars** | **+405.5 chars** |
+
+![GRPO Reward Curves](docs/assets/reward_curves.png)
+![Baseline vs GRPO](docs/assets/baseline_vs_grpo.png)
