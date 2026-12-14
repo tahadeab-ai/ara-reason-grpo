@@ -53,3 +53,11 @@ Environment: Kaggle Python `3.13.16`, `torch 2.11.0+cu130`, `CUDA 13.0`, `unslot
 | English Leakage Rate (`[A-Za-z]{3,}`) | 100.00% | 100.00% | 0.00 pp |
 | CJK Leakage Rate | 0.23% | **0.08%** | **-0.15 pp** |
 | Mean `<think>` Length | 231.5 chars | **637.0 chars** | **+405.5 chars** |
+
+## Phase 4 — GGUF Export & Public Release (`v1.0.0`)
+
+- **Public HF Repo**: [tahadhiab/ara-reason-qwen3-1.7b-grpo](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
+- **Merged 16-bit Weights**: `model.safetensors` (`3,441,185,608` bytes)
+- **GGUF (`Q4_K_M`)**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (`1,107,409,120` bytes)
+- **GGUF (`Q8_0`)**: `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf` (`1,834,426,592` bytes)
+- **Provenance**: `eval_results/eval_baseline.jsonl`, `eval_results/eval_grpo.jsonl`, `docs/eval_manifest.json`, `README.md`, `docs/assets/*.png`

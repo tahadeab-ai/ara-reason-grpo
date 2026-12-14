@@ -23,7 +23,14 @@ This repository trains and evaluates an Arabic math reasoning model using 4-bit 
 | Phase 1 | Reward functions, prompt formatting, `smoke_fix_verify`, and full Baseline (`37.83%` acc, `19.91%` format) | Done (`v0.2.0-baseline`) |
 | Phase 2 | Full GRPO training & checkpointing on Kaggle T4 (`configs/grpo_t4_full.yaml`) | Done (`1,000` steps) |
 | Phase 3 | Final evaluation, automated reporting, and model card | Done (`53.06%` acc, `70.29%` format) |
-| Phase 4 | GGUF export (`Q4_K_M` & `Q8_0`), public HF publishing, and `v1.0.0` release | In Progress |
+| Phase 4 | GGUF export (`Q4_K_M` & `Q8_0`), public HF publishing, and `v1.0.0` release | Done (`v1.0.0`) |
+
+## Public Release Links
+
+- **Hugging Face Model**: [tahadhiab/ara-reason-qwen3-1.7b-grpo](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
+- **GGUF (`Q4_K_M`, 1.11 GB)**: [ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/blob/main/ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf)
+- **GGUF (`Q8_0`, 1.83 GB)**: [ara-reason-qwen3-1.7b-grpo-Q8_0.gguf](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/blob/main/ara-reason-qwen3-1.7b-grpo-Q8_0.gguf)
+- **Dataset Snapshot**: [IFM/Arabic-gsm8k_verified](https://huggingface.co/datasets/IFM/Arabic-gsm8k_verified/tree/7004c5c0783fb16da73e62f5a47cab1c0820fae2) (`tahadhiab/ara-reason-grpo-checkpoints/dataset_snapshot/`)
 
 ## Results (`IFM/Arabic-gsm8k_verified`, N = 1,306)
 
