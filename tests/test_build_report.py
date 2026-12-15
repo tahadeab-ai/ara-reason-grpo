@@ -86,6 +86,9 @@ def test_build_report_local_end_to_end(tmp_path: Path) -> None:
     assert report["num_improvements_sampled"] == 8
     assert report["num_failures_sampled"] == 2
     assert report["deltas"]["accuracy_pp"] > 80.0
+    assert report["grpo"]["english_leakage_rate"] == 0.0
+    assert report["grpo"]["cjk_leakage_rate"] == 0.0
     card_text = card_out.read_text(encoding="utf-8")
     assert "base_model: unsloth/Qwen3-1.7B" in card_text
+    assert "license: apache-2.0" in card_text
     assert "{{" not in card_text

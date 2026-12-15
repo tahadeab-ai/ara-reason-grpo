@@ -44,3 +44,7 @@ This repository trains and evaluates an Arabic math reasoning model using 4-bit 
 
 ![GRPO Reward Curves](docs/assets/reward_curves.png)
 ![Baseline vs GRPO](docs/assets/baseline_vs_grpo.png)
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE) (see [NOTICE](NOTICE) for third-party attributions).

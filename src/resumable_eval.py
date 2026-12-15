@@ -6,6 +6,7 @@ import argparse
 import json
 import logging
 import random
+import re
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,17 @@ from src.data_loader import format_prompt_for_qwen3, load_arabic_gsm8k
 from src.rewards import compute_all_rewards, extract_answer_tag, extract_final_number, extract_tags
 
 logger = logging.getLogger(__name__)
+
+_CJK_RE = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]")
+_ENG_RE = re.compile(r"[A-Za-z]{3,}")
+
+
+def compute_think_leakage(completion: str) -> tuple[bool, bool]:
+    """Detect English (`[A-Za-z]{3,}`) and CJK leakage strictly inside `<think>` text."""
+    think_text, _, _ = extract_tags(completion)
+    if not think_text:
+        return False, False
+    return bool(_ENG_RE.search(think_text)), bool(_CJK_RE.search(think_text))
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -94,6 +106,7 @@ def evaluate_row_record(row: dict[str, Any], completion: str) -> dict[str, Any]:
     answer_text = extract_answer_tag(completion)
     extracted_answer = extract_final_number(answer_text) if answer_text is not None else None
     rewards = compute_all_rewards(completion, str(row["ground_truth"]))
+    has_eng, has_cjk = compute_think_leakage(completion)
     return {
         "problem_id": row["problem_id"],
         "question": row["question"],
@@ -105,6 +118,8 @@ def evaluate_row_record(row: dict[str, Any], completion: str) -> dict[str, Any]:
         "format_valid": bool(is_strict),
         "arabic_score": float(rewards["arabic_consistency"]),
         "think_chars": len(think_text) if think_text is not None else 0,
+        "english_leakage": has_eng,
+        "cjk_leakage": has_cjk,
     }
 
 
@@ -277,6 +292,8 @@ def merge_shards_and_summarize(
             "format_compliance_rate": 0.0,
             "mean_arabic_score": 0.0,
             "mean_think_chars": 0.0,
+            "english_leakage_rate": 0.0,
+            "cjk_leakage_rate": 0.0,
             "accuracy_ci_95": [0.0, 0.0],
         }
 
@@ -284,6 +301,17 @@ def merge_shards_and_summarize(
     format_vals = [1.0 if r.get("format_valid") else 0.0 for r in records]
     arabic_vals = [float(r.get("arabic_score", 0.0)) for r in records]
     think_vals = [float(r.get("think_chars", 0)) for r in records]
+
+    eng_cnt = 0
+    cjk_cnt = 0
+    for r in records:
+        if "english_leakage" in r and "cjk_leakage" in r:
+            eng_cnt += int(bool(r["english_leakage"]))
+            cjk_cnt += int(bool(r["cjk_leakage"]))
+        else:
+            has_eng, has_cjk = compute_think_leakage(str(r.get("completion", "")))
+            eng_cnt += int(has_eng)
+            cjk_cnt += int(has_cjk)
 
     accuracy = sum(correct_vals) / total
     format_rate = sum(format_vals) / total
@@ -307,6 +335,8 @@ def merge_shards_and_summarize(
         "format_compliance_rate": format_rate,
         "mean_arabic_score": mean_arabic,
         "mean_think_chars": mean_think,
+        "english_leakage_rate": eng_cnt / total,
+        "cjk_leakage_rate": cjk_cnt / total,
         "accuracy_ci_95": ci_95,
     }
 

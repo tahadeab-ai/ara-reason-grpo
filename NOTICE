@@ -1,0 +1,14 @@
+ara-reason-grpo
+Copyright 2026 Taha Mohammed Dhiab
+
+This product includes or is derived from the following third-party works:
+
+1. Base Model: unsloth/Qwen3-1.7B
+   - License: Apache License 2.0
+   - Attribution: Qwen Team (Alibaba Cloud) and Unsloth AI
+   - Source: https://huggingface.co/unsloth/Qwen3-1.7B
+
+2. Training & Evaluation Dataset: IFM/Arabic-gsm8k_verified
+   - License: MIT License
+   - Pinned Revision: 7004c5c0783fb16da73e62f5a47cab1c0820fae2
+   - Source: https://huggingface.co/datasets/IFM/Arabic-gsm8k_verified

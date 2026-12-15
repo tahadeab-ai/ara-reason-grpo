@@ -107,3 +107,30 @@ def test_is_peft_adapter_dir(tmp_path: Path) -> None:
     assert not _is_peft_adapter_dir(tmp_path)
     (tmp_path / "adapter_config.json").write_text("{}", encoding="utf-8")
     assert _is_peft_adapter_dir(tmp_path)
+
+
+def test_pure_arabic_think_has_zero_english_leakage(tmp_path: Path) -> None:
+    from src.resumable_eval import compute_think_leakage
+
+    pure_arabic = "<think>نجمع العددين ١٢ و ٣٠ لنحصل على ٤٢.</think><answer>42</answer>"
+    has_eng, has_cjk = compute_think_leakage(pure_arabic)
+    assert has_eng is False
+    assert has_cjk is False
+
+    rec = evaluate_row_record(
+        {"problem_id": "pid_pure", "question": "سؤال", "ground_truth": "42"},
+        pure_arabic,
+    )
+    assert rec["english_leakage"] is False
+    assert rec["cjk_leakage"] is False
+
+    jsonl_path = tmp_path / "pure.jsonl"
+    jsonl_path.write_text(json.dumps(rec, ensure_ascii=False) + "\n", encoding="utf-8")
+    summary = merge_shards_and_summarize([str(jsonl_path)], n_bootstrap=100, seed=42)
+    assert summary["english_leakage_rate"] == 0.0
+    assert summary["cjk_leakage_rate"] == 0.0
+
+    mixed_arabic = "<think>First calculate 12 + 30 = 42.</think><answer>42</answer>"
+    has_eng_mix, has_cjk_mix = compute_think_leakage(mixed_arabic)
+    assert has_eng_mix is True
+    assert has_cjk_mix is False

@@ -2,7 +2,7 @@
 base_model: unsloth/Qwen3-1.7B
 datasets:
   - IFM/Arabic-gsm8k_verified
-license: mit
+license: apache-2.0
 language:
   - ar
 tags:

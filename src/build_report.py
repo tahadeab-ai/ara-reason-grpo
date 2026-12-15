@@ -15,9 +15,6 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from src.resumable_eval import merge_shards_and_summarize  # noqa: E402
 
-_CJK_RE = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]")
-_ENG_RE = re.compile(r"[A-Za-z]{3,}")
-
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for report generation."""
@@ -106,20 +103,8 @@ def load_eval_records_from_hf(hf_repo: str, run_dir: str) -> Path:
 
 
 def compute_extended_metrics(jsonl_path: Path, seed: int = 42) -> dict[str, Any]:
-    """Compute core Bootstrap CI metrics plus English/CJK leakage rates."""
-    base = merge_shards_and_summarize([str(jsonl_path)], n_bootstrap=1000, seed=seed)
-    rows = _read_jsonl(jsonl_path)
-    total = len(rows)
-    if total == 0:
-        base["english_leakage_rate"] = 0.0
-        base["cjk_leakage_rate"] = 0.0
-        return base
-
-    eng_cnt = sum(1 for r in rows if _ENG_RE.search(str(r.get("completion", ""))))
-    cjk_cnt = sum(1 for r in rows if _CJK_RE.search(str(r.get("completion", ""))))
-    base["english_leakage_rate"] = eng_cnt / total
-    base["cjk_leakage_rate"] = cjk_cnt / total
-    return base
+    """Compute core Bootstrap CI metrics plus English/CJK leakage rates inside `<think>`."""
+    return merge_shards_and_summarize([str(jsonl_path)], n_bootstrap=1000, seed=seed)
 
 
 def compute_paired_deltas(

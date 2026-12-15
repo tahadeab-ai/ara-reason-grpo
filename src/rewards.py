@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import functools
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 _EASTERN_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -123,8 +124,24 @@ def format_reward(completions: Sequence[Any], **kwargs: Any) -> list[float]:
     return scores
 
 
-def arabic_consistency_reward(completions: Sequence[Any], **kwargs: Any) -> list[float]:
-    """Reward Arabic-only alphabetic reasoning inside `<think>` (max 0.4)."""
+def arabic_letter_ratio(text: str | None) -> float:
+    """Compute the fraction of alphabetic characters in `text` that are Arabic."""
+    if not text:
+        return 0.0
+    cleaned = _ARABIC_DIACRITICS_RE.sub("", text)
+    letters = [ch for ch in cleaned if ch.isalpha()]
+    if not letters:
+        return 0.0
+    arabic_letters = sum(1 for ch in letters if "\u0600" <= ch <= "\u06FF")
+    return arabic_letters / len(letters)
+
+
+def arabic_consistency_reward(
+    completions: Sequence[Any],
+    weight: float = 0.4,
+    **kwargs: Any,
+) -> list[float]:
+    """Reward Arabic-only alphabetic reasoning inside `<think>` (max `weight`)."""
     scores: list[float] = []
     for comp in completions:
         text = _completion_to_str(comp)
@@ -143,7 +160,7 @@ def arabic_consistency_reward(completions: Sequence[Any], **kwargs: Any) -> list
         arabic_letters = sum(1 for ch in letters if "\u0600" <= ch <= "\u06FF")
         ratio = arabic_letters / total_letters
         length_scale = min(1.0, arabic_letters / 20.0)
-        scores.append(0.4 * ratio * length_scale)
+        scores.append(float(weight) * ratio * length_scale)
     return scores
 
 
@@ -163,9 +180,15 @@ def numeric_format_reward(completions: Sequence[Any], **kwargs: Any) -> list[flo
 def correctness_reward(
     completions: Sequence[Any],
     ground_truth: Sequence[Any] | str,
+    arabic_gated: bool = False,
+    arabic_threshold: float = 0.70,
     **kwargs: Any,
 ) -> list[float]:
-    """Reward exact numeric match against normalized ground truth (max 2.0)."""
+    """Reward exact numeric match against normalized ground truth (max 2.0).
+
+    When `arabic_gated=True`, full 2.0 is awarded only if Arabic letter ratio
+    inside `<think>` is >= `arabic_threshold`; otherwise a partial 0.8 is given.
+    """
     if isinstance(ground_truth, str) or not isinstance(ground_truth, Sequence):
         gt_list = [ground_truth] * len(completions)
     else:
@@ -178,7 +201,12 @@ def correctness_reward(
         pred_val = extract_final_number(answer_text) if answer_text is not None else None
         gt_val = extract_final_number(str(gt)) if gt is not None else None
         if pred_val is not None and gt_val is not None and abs(pred_val - gt_val) <= 1e-4:
-            scores.append(2.0)
+            if arabic_gated:
+                think_text, _, _ = extract_tags(text)
+                ratio = arabic_letter_ratio(think_text)
+                scores.append(2.0 if ratio >= arabic_threshold else 0.8)
+            else:
+                scores.append(2.0)
         else:
             scores.append(0.0)
     return scores
@@ -212,12 +240,59 @@ def repetition_penalty_reward(completions: Sequence[Any], **kwargs: Any) -> list
     return scores
 
 
-def compute_all_rewards(completion: str, ground_truth: str) -> dict[str, float]:
+def build_reward_funcs(
+    arabic_gated_correctness: bool = False,
+    arabic_consistency_weight: float = 0.4,
+    arabic_threshold: float = 0.70,
+) -> list[Callable[..., list[float]]]:
+    """Build the ordered list of reward callables for GRPOTrainer with preserved names."""
+
+    @functools.wraps(arabic_consistency_reward)
+    def _arabic_consistency(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+        return arabic_consistency_reward(
+            completions,
+            weight=arabic_consistency_weight,
+            **kwargs,
+        )
+
+    @functools.wraps(correctness_reward)
+    def _correctness(
+        completions: Sequence[Any],
+        ground_truth: Sequence[Any] | str,
+        **kwargs: Any,
+    ) -> list[float]:
+        return correctness_reward(
+            completions,
+            ground_truth=ground_truth,
+            arabic_gated=arabic_gated_correctness,
+            arabic_threshold=arabic_threshold,
+            **kwargs,
+        )
+
+    return [
+        format_reward,
+        _arabic_consistency,
+        numeric_format_reward,
+        _correctness,
+        repetition_penalty_reward,
+    ]
+
+
+def compute_all_rewards(
+    completion: str,
+    ground_truth: str,
+    arabic_gated_correctness: bool = False,
+    arabic_consistency_weight: float = 0.4,
+) -> dict[str, float]:
     """Compute all reward components and their sum for a single completion."""
     fmt = format_reward([completion])[0]
-    ara = arabic_consistency_reward([completion])[0]
+    ara = arabic_consistency_reward([completion], weight=arabic_consistency_weight)[0]
     num = numeric_format_reward([completion])[0]
-    corr = correctness_reward([completion], [ground_truth])[0]
+    corr = correctness_reward(
+        [completion],
+        [ground_truth],
+        arabic_gated=arabic_gated_correctness,
+    )[0]
     rep = repetition_penalty_reward([completion])[0]
     return {
         "format": fmt,

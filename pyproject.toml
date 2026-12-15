@@ -1,10 +1,10 @@
 [project]
 name = "ara-reason-grpo"
-version = "0.1.0"
+version = "1.1.0"
 description = "Arabic mathematical reasoning with GRPO on Qwen3-1.7B for Kaggle T4 GPUs"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 
 [tool.ruff]
 line-length = 100

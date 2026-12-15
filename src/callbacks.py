@@ -281,12 +281,14 @@ class HFSyncCallback(TrainerCallback):
         hf_checkpoint_repo: str,
         run_id: str,
         manifest_path: str | Path,
+        latest_checkpoint_name: str = "latest_checkpoint",
     ) -> None:
         self.run_dir = Path(run_dir)
         self.output_dir = Path(output_dir)
         self.hf_checkpoint_repo = hf_checkpoint_repo
         self.run_id = run_id
         self.manifest_path = Path(manifest_path)
+        self.latest_checkpoint_name = latest_checkpoint_name
 
     @staticmethod
     def find_latest_checkpoint(output_dir: Path) -> Path | None:
@@ -320,7 +322,10 @@ class HFSyncCallback(TrainerCallback):
 
             api = HfApi()
             if latest_ckpt is not None:
-                for target in (f"runs/{self.run_id}/latest_checkpoint", "latest_checkpoint"):
+                for target in (
+                    f"runs/{self.run_id}/latest_checkpoint",
+                    self.latest_checkpoint_name,
+                ):
                     api.upload_folder(
                         folder_path=str(latest_ckpt),
                         path_in_repo=target,

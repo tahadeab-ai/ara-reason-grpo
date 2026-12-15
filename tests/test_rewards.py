@@ -170,3 +170,40 @@ def test_answer_only_without_think_scores_numeric_and_correctness_only() -> None
     assert rewards["numeric_format"] == pytest.approx(0.4)
     assert rewards["correctness"] == pytest.approx(2.0)
     assert rewards["repetition_penalty"] == pytest.approx(0.0)
+
+
+def test_arabic_gated_correctness_and_unit_consistency_weight() -> None:
+    from src.rewards import build_reward_funcs
+
+    arabic_comp = (
+        "<think>نجمع العددين عشرة وعشرين خطوة بخطوة لنحصل على الناتج الصحيح.</think>"
+        "<answer>30</answer>"
+    )
+    english_comp = (
+        "<think>First we add ten and twenty step by step to get the final answer.</think>"
+        "<answer>30</answer>"
+    )
+    wrong_comp = (
+        "<think>نجمع العددين عشرة وعشرين خطوة بخطوة لنحصل على الناتج.</think>"
+        "<answer>99</answer>"
+    )
+
+    funcs = build_reward_funcs(
+        arabic_gated_correctness=True,
+        arabic_consistency_weight=1.0,
+    )
+    assert [f.__name__ for f in funcs] == [
+        "format_reward",
+        "arabic_consistency_reward",
+        "numeric_format_reward",
+        "correctness_reward",
+        "repetition_penalty_reward",
+    ]
+    ara_fn = funcs[1]
+    corr_fn = funcs[3]
+
+    assert ara_fn([arabic_comp])[0] == pytest.approx(1.0)
+    assert ara_fn([english_comp])[0] == pytest.approx(0.0)
+    assert corr_fn([arabic_comp, english_comp, wrong_comp], ["30", "30", "30"]) == pytest.approx(
+        [2.0, 0.8, 0.0]
+    )

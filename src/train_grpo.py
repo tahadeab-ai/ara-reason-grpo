@@ -28,13 +28,7 @@ from src.callbacks import (
     capture_env_snapshot,
 )
 from src.data_loader import format_prompt_for_qwen3, load_arabic_gsm8k
-from src.rewards import (
-    arabic_consistency_reward,
-    correctness_reward,
-    format_reward,
-    numeric_format_reward,
-    repetition_penalty_reward,
-)
+from src.rewards import build_reward_funcs
 
 logger = logging.getLogger(__name__)
 
@@ -180,23 +174,51 @@ def finalize_run_manifest(
     return path
 
 
-def _download_resume_checkpoint(hf_checkpoint_repo: str, local_dir: Path) -> str | None:
+def _download_resume_checkpoint(
+    hf_checkpoint_repo: str,
+    local_dir: Path,
+    subdir: str = "latest_checkpoint",
+) -> str | None:
     try:
         from huggingface_hub import snapshot_download
 
         snapshot_download(
             repo_id=hf_checkpoint_repo,
             repo_type="model",
-            allow_patterns="latest_checkpoint/*",
+            allow_patterns=f"{subdir}/*",
             local_dir=str(local_dir),
         )
-        ckpt_dir = local_dir / "latest_checkpoint"
+        ckpt_dir = local_dir / subdir
         if ckpt_dir.exists() and any(ckpt_dir.iterdir()):
             logger.info("Downloaded resume checkpoint to %s", ckpt_dir)
             return str(ckpt_dir)
     except Exception as exc:
-        logger.warning("Could not download latest_checkpoint from %s: %s", hf_checkpoint_repo, exc)
+        logger.warning("Could not download %s from %s: %s", subdir, hf_checkpoint_repo, exc)
     return None
+
+
+def _download_init_adapter(
+    hf_checkpoint_repo: str,
+    hf_subpath: str,
+    local_dir: Path,
+) -> Path:
+    from huggingface_hub import snapshot_download
+
+    clean_subpath = hf_subpath.strip("/")
+    snapshot_download(
+        repo_id=hf_checkpoint_repo,
+        repo_type="model",
+        allow_patterns=f"{clean_subpath}/*",
+        local_dir=str(local_dir),
+    )
+    adapter_dir = local_dir / clean_subpath
+    if not (adapter_dir / "adapter_config.json").exists():
+        raise FileNotFoundError(
+            f"Expected adapter_config.json at {adapter_dir} from "
+            f"{hf_checkpoint_repo}/{clean_subpath}"
+        )
+    logger.info("Downloaded initial SFT adapter to %s", adapter_dir)
+    return adapter_dir
 
 
 def _upload_final_artifacts(
@@ -254,11 +276,21 @@ def run_training(args: argparse.Namespace) -> None:
         capture_env_snapshot(str(env_snapshot_path))
         create_run_manifest(manifest_path, run_id, args.config, cfg)
 
+        latest_ckpt_subdir = str(cfg.get("latest_checkpoint_subdir", "latest_checkpoint"))
         resume_path: str | None = None
         if args.resume:
             resume_path = _download_resume_checkpoint(
                 cfg["hf_checkpoint_repo"],
                 Path("/kaggle/working/resume_ckpt"),
+                subdir=latest_ckpt_subdir,
+            )
+
+        init_adapter_dir: Path | None = None
+        if resume_path is None and cfg.get("init_adapter_hf_path"):
+            init_adapter_dir = _download_init_adapter(
+                cfg["hf_checkpoint_repo"],
+                str(cfg["init_adapter_hf_path"]),
+                Path("/kaggle/working/init_adapter"),
             )
 
         splits = load_arabic_gsm8k(
@@ -280,22 +312,28 @@ def run_training(args: argparse.Namespace) -> None:
             max_lora_rank=int(cfg["lora_rank"]),
             gpu_memory_utilization=float(cfg.get("vllm_gpu_memory_utilization", 0.6)),
         )
-        model = FastLanguageModel.get_peft_model(
-            model,
-            r=int(cfg["lora_rank"]),
-            lora_alpha=int(cfg["lora_alpha"]),
-            target_modules=[
-                "q_proj",
-                "k_proj",
-                "v_proj",
-                "o_proj",
-                "gate_proj",
-                "up_proj",
-                "down_proj",
-            ],
-            use_gradient_checkpointing="unsloth",
-            random_state=int(cfg.get("seed", 42)),
-        )
+        if init_adapter_dir is not None:
+            from peft import PeftModel
+
+            model = PeftModel.from_pretrained(model, str(init_adapter_dir), is_trainable=True)
+            FastLanguageModel.for_training(model)
+        else:
+            model = FastLanguageModel.get_peft_model(
+                model,
+                r=int(cfg["lora_rank"]),
+                lora_alpha=int(cfg["lora_alpha"]),
+                target_modules=[
+                    "q_proj",
+                    "k_proj",
+                    "v_proj",
+                    "o_proj",
+                    "gate_proj",
+                    "up_proj",
+                    "down_proj",
+                ],
+                use_gradient_checkpointing="unsloth",
+                random_state=int(cfg.get("seed", 42)),
+            )
 
         from datasets import Dataset
 
@@ -349,20 +387,19 @@ def run_training(args: argparse.Namespace) -> None:
             hf_checkpoint_repo=cfg["hf_checkpoint_repo"],
             run_id=run_id,
             manifest_path=manifest_path,
+            latest_checkpoint_name=latest_ckpt_subdir,
         )
         callbacks: list[TrainerCallback] = [wall_clock_guard, metrics_cb, hf_sync_cb]
         if args.simulate_failure_at_step is not None:
             callbacks.append(SimulateFailureCallback(args.simulate_failure_at_step))
 
+        reward_funcs = build_reward_funcs(
+            arabic_gated_correctness=bool(cfg.get("arabic_gated_correctness", False)),
+            arabic_consistency_weight=float(cfg.get("arabic_consistency_weight", 0.4)),
+        )
         trainer_kwargs: dict[str, Any] = {
             "model": model,
-            "reward_funcs": [
-                format_reward,
-                arabic_consistency_reward,
-                numeric_format_reward,
-                correctness_reward,
-                repetition_penalty_reward,
-            ],
+            "reward_funcs": reward_funcs,
             "args": grpo_args,
             "train_dataset": train_dataset,
             "callbacks": callbacks,
