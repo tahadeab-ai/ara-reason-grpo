@@ -2,7 +2,7 @@
 base_model: unsloth/Qwen3-1.7B
 datasets:
   - IFM/Arabic-gsm8k_verified
-license: mit
+license: apache-2.0
 language:
   - ar
 tags:
@@ -24,7 +24,7 @@ model-index:
           split: test
         metrics:
           - type: accuracy
-            value: 53.06
+            value: 38.97
             name: Accuracy (%)
 ---
 
@@ -34,160 +34,191 @@ Arabic mathematical reasoning model fine-tuned from `unsloth/Qwen3-1.7B` using *
 
 ## Evaluation Summary (`main_test`, N = 1306)
 
-| Metric | Baseline (`Qwen3-1.7B`) | GRPO (`step 1000`) | Delta |
+| Metric | Baseline (`v0.2.0`) | GRPO-Only (`v1.0.0`) | SFT+Arabic-GRPO (`v1.1.0`) | Delta (`v1.1` vs `v0.2`) |
+| --- | --- | --- | --- | --- |
+| **Accuracy (95% CI)** | 37.83% [35.07%, 40.51%] | 53.06% [50.54%, 55.59%] | **38.97%** [36.22%, 41.65%] | **+1.15 pp** |
+| **Format Compliance** | 19.91% | 70.29% | **98.85%** | **+78.94 pp** |
+| **Arabic Purity (`<think>`)** | 0.19% | 0.94% | **98.61%** | **+98.42 pp** |
+| **English Leakage (`<think>`)** | 19.91% | 70.29% | **0.92%** | **-18.99 pp** |
+| **CJK Leakage (`<think>`)** | 0.00% | 0.00% | **0.08%** | **+0.08 pp** |
+| **Mean `<think>` Length** | 231.5 chars | 637.0 chars | **199.4 chars** | **-32.1 chars** |
+
+### Paired Comparison (`Baseline v0.2.0` vs `SFT+Arabic-GRPO v1.1.0`)
+
+| Metric | Baseline (`Qwen3-1.7B`) | `v1.1.0` (`SFT + Arabic-GRPO`) | Delta |
 | --- | --- | --- | --- |
-| **Accuracy (95% Bootstrap CI)** | 37.83% ([35.07%, 40.51%]) | 53.06% ([50.54%, 55.59%]) | +15.24 pp |
-| **Format Compliance (`<think>...</think><answer>...</answer>`)** | 19.91% | 70.29% | +50.38 pp |
-| **Mean Arabic Consistency Score** | 0.0007 | 0.0037 | +0.0030 |
-| **English Leakage Rate (`[A-Za-z]{3,}`)** | 100.00% | 100.00% | +0.00 pp |
-| **CJK Leakage Rate** | 0.23% | 0.08% | -0.15 pp |
-| **Mean `<think>` Length (chars)** | 231.5 | 637.0 | +405.5 |
+| **Accuracy (95% Bootstrap CI)** | 37.83% ([35.07%, 40.51%]) | 38.97% ([36.22%, 41.65%]) | +1.15 pp |
+| **Format Compliance (`<think>...</think><answer>...</answer>`)** | 19.91% | 98.85% | +78.94 pp |
+| **Mean Arabic Consistency Score** | 0.0007 | 0.3941 | +0.3934 |
+| **English Leakage Rate (`<think>` only, `[A-Za-z]{3,}`)** | 19.91% | 0.92% | -18.99 pp |
+| **CJK Leakage Rate (`<think>` only)** | 0.00% | 0.08% | +0.08 pp |
+| **Mean `<think>` Length (chars)** | 231.5 | 199.4 | -32.1 |
 
 ## Training & Evaluation Charts
 
-![GRPO Training Reward Curves](docs/assets/reward_curves.png)
+![v1.1.0 GRPO Training Reward Curves](docs/assets/reward_curves_v1_1.png)
 
-![Baseline vs GRPO Evaluation](docs/assets/baseline_vs_grpo.png)
+![3-Way Ablation](docs/assets/ablation_3way.png)
 
 ## Available Artifacts
 
 - **LoRA Adapter & Merged Weights**: `tahadhiab/ara-reason-qwen3-1.7b-grpo`
 - **GGUF Quantizations**:
-  - `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (~1.0 GB, recommended for CPU/edge)
+  - `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (recommended for CPU/edge/Android)
   - `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf` (high-precision 8-bit quantization)
-- **Evaluation Provenance**: `eval_results/eval_baseline.jsonl`, `eval_results/eval_grpo.jsonl`, `docs/eval_manifest.json`
+- **Ollama Modelfile**: `Modelfile`
+- **Evaluation Provenance**: `eval_results/eval_baseline.jsonl`, `eval_results/eval_grpo_v1_0.jsonl`, `eval_results/eval_grpo_v1_1.jsonl`, `eval_results/eval_manifest.json`
 
-## Quickstart (llama.cpp / Ollama / Transformers)
+## Quickstart (Ollama / llama.cpp / Android Termux)
 
 ```bash
-# Run with llama.cpp
-llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M \
-  -p "<|im_start|>system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين <think>...</think>، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين <answer>...</answer> دون أي نص إضافي بعدهما.<|im_end|>\n<|im_start|>user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟<|im_end|>\n<|im_start|>assistant\n"
+# 1. One-line Ollama setup (using included Modelfile + Q4_K_M GGUF)
+ollama create ara-reason -f Modelfile && ollama run ara-reason "اشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟"
+
+# 2. One-line llama.cpp (Desktop or Android Termux)
+llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M -p "<|im_start|>system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين <think>...</think>، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين <answer>...</answer> دون أي نص إضافي بعدهما.<|im_end|>\n<|im_start|>user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟<|im_end|>\n<|im_start|>assistant\n"
 ```
 
 ## Qualitative Examples (8 Improvements + 2 Failure Cases)
 
-### Improvement 1 (`6a6570dc8a142877`)
-- **Question**: لقد كانت جو تصنع أقنعة الوجه. يمكنها صنع 4 أقنعة صغيرة باستخدام ياردتين من القماش و 3 أقنعة كبيرة باستخدام 2.25 ياردة من القماش. كمية القماش التي ستحتاجها لصنع 20 قناعًا صغيرًا و 8 أقنعة كبيرة لفصلها الدراسي؟
-- **Ground Truth**: `16` | **Baseline Answer**: `None` | **GRPO Answer**: `16.0`
+### Improvement 1 (`a768b3f52367bc60`)
+- **Question**: بطات جانيت تضع 16 بيضة في اليوم. فهي تأكل ثلاث منها على الفطور كل صباح وتخبز الكعك لأصدقائها كل يوم بأربع منها. إنها تبيع ما تبقى منها في سوق المزارعين كل يوم مقابل دولارين لكل بيضة بطازجة. كم تجني من الدولار كل يوم في سوق المزارعين؟
+- **Ground Truth**: `18` | **Baseline Answer**: `9.0` | **GRPO Answer**: `18.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's see. The problem is about calculating the amount of fabric needed to make 20 small face masks and 8 large ones. The given information is that each small mask uses 2 yards of fabric and each large one uses 2.25 yards. Wait, no, actually, the problem says that 4 small masks take 2 yards of fabric and 3 large ones take 2.25 yards. Wait, let me check again.
-
-Original problem: "لقد كانت جو تصنع أقنعة الوجه. يمكنها صنع 4 أقنعة صغيرة باستخدام ياردتين من القماش و 3 أقنعة كبيرة باستخد
+يأكل جانيت 3 بيضات في اليوم، لذا تبقى 16-3= 13 بيضة في اليوم.
+تخبز جانيت 4 بيضات في اليوم، لذا تبقى 13-4= 9 بيضة في اليوم.
+تبيع جانيت 9 بيضات في اليوم، لذا تكسب 9*2= 18 دولارًا في اليوم.
+</think>
+<answer>18</answer>
 ```
 
-### Improvement 2 (`bd16d78f2a3b1893`)
-- **Question**: يبدأ بيل من الطابق الثالث. ويركب المصعد إلى الطابق الذي يساوي 4 أضعاف الطابق الذي بدأ منه بالإضافة إلى 6 طوابق. في أي طابق يوجد بيل الآن؟
-- **Ground Truth**: `18` | **Baseline Answer**: `None` | **GRPO Answer**: `18.0`
+### Improvement 2 (`a7372a6515bcc03e`)
+- **Question**: تملك تولوز ضعف عدد الأغنام التي تملكها تشارلستون. وتشارلستون تملك أربعة أضعاف عدد الأغنام التي تملكها سياتل. كم عدد الأغنام التي تمتلكها تولوز وتشارلستون وسياتل معًا إذا كانت سياتل تملك 20 خروفًا؟
+- **Ground Truth**: `260` | **Baseline Answer**: `None` | **GRPO Answer**: `260.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's see. So the problem is about Bill starting on the third floor and riding the elevator to a floor that's 4 times the floor he started from plus 6 floors. I need to find out which floor Bill is on now.
-
-First, let's break it down. Bill starts on the third floor. The elevator takes him to a floor that's calculated by multiplying the starting floor by 4 and then adding 6. So the formula would be 4 times the starting floor plus 6. 
-
-Starting floor is 3. So 4 times 3 is 12, and the
+تشارلستون تملك 4 × 20 = 80 خروفًا.
+تولوز تملك 2 × 80 = 160 خروفًا.
+معًا، تمتلك تولوز وتشارلستون وسياتل 80 + 160 + 20 = 260 خروفًا.
+</think>
+<answer>260</answer>
 ```
 
-### Improvement 3 (`e182c038a884e411`)
-- **Question**: يملك جو عدد سيارات يساوي ضعف ما يملكه روبرت. قام جو ببيع 20% من سياراته وأعطى والدته عددًا من السيارات يساوي ضعف عدد ما باعه. إذا كان لدى روبرت 20 سيارة، فكم عدد السيارات التي تبقت لدى جو بعد البيع والهدايا لوالدته؟
-- **Ground Truth**: `16` | **Baseline Answer**: `None` | **GRPO Answer**: `16.0`
+### Improvement 3 (`e8fba158d57c2f31`)
+- **Question**: كان لدى برنامج جديد 60 عملية تنزيل في الشهر الأول. وكان عدد عمليات التنزيل في الشهر الثاني ثلاثة أضعاف التنزيلات في الشهر الأول، لكنه انخفض بنسبة 30٪ في الشهر الثالث. ما هو إجمالي عدد التنزيلات التي حصل عليها البرنامج خلال الأشهر الثلاثة؟
+- **Ground Truth**: `366` | **Baseline Answer**: `None` | **GRPO Answer**: `366.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's see. So the problem is about João and Robert having cars. Let me try to break it down step by step.
-
-First, it says João has a number of cars that is twice what Robert has. And Robert has 20 cars. So, João has 2 times 20, which is 40 cars. Got that.
-
-Then, João sells 20% of his cars. So, 20% of 40 is 0.2 times 40, which is 8 cars. So he sells 8 cars.
-
-After selling, he gives his mother a number of cars equal to twice the number he sold. So, he gave her 2 times 8, which is 16 
+في الشهر الثاني، كان هناك 60 * 3 = 180 عملية تنزيل.
+في الشهر الثالث، انخفض عدد التنزيلات بنسبة 30٪، مما يعني أن عدد التنزيلات في الشهر الثالث هو 180 * 0.7 = 126 عملية تنزيل.
+لذلك، فإن إجمالي عدد التنزيلات التي حصل عليها البرنامج خلال الأشهر الثلاثة هو 60 + 180 + 126 = 366 عملية تنزيل.
+</think>
+<answer>366</answer>
 ```
 
-### Improvement 4 (`9e406914ba7122f2`)
-- **Question**: هناك 6 فتيات في الحديقة. إذا كان عدد الأولاد في الحديقة ضعف ذلك، فكم عدد الأطفال الموجودين في الحديقة؟
-- **Ground Truth**: `18` | **Baseline Answer**: `None` | **GRPO Answer**: `18.0`
+### Improvement 4 (`370aff5f4e472334`)
+- **Question**: طلبت ماري وجبة دجاج واحدة تكلف 12 دولارًا، و5 عبوات حليب تكلف 3 دولارات لكل منها، و4 تفاحات تكلف 1.50 دولارًا لكل منها، وبعض علب البيتزا. دفعت ماري ما مجموعه 50 دولارًا. كم علبة بيتزا طلبت ماري إذا كانت كل علبة تكلف 8.50 دولارًا؟
+- **Ground Truth**: `2` | **Baseline Answer**: `None` | **GRPO Answer**: `2.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's see. The problem says there are 6 girls in the garden. Then it mentions that the number of boys is half of that. Wait, the original question is in Arabic, but the user translated it into Arabic. Let me check again.
-
-Original question: "هناك 6 فتيات في الحديقة. إذا كان عدد الأولاد في الحديقة ضعف ذلك، فكم عدد الأطفال الموجودين في الحديقة؟" Translating that: "There are 6 girls in the garden. If the number of boys in the garden is twice that, how many children are in the garden?"
+الجمعة تبلغ 12 + 5*3 + 4*1.50 = 12 + 15 + 6 = 33 دولارًا
+لذا فإن علبة البيتزا تبلغ 50 - 33 = 17 دولارًا
+وبالتالي، طلبت ماري 17/8.50 = 2 علبًا من البيتزا
+</think>
+<answer>2</answer>
 ```
 
-### Improvement 5 (`e339ba2cd29b5839`)
-- **Question**: يلعب صديقان لعبة التقاط العصي. لاحظا أثناء اللعب وجود 9 عصي حمراء، و5 عصي زرقاء أكثر من الحمراء. أيضًا، عدد العصي الصفراء أقل بـ 3 من العصي الزرقاء. فكم عدد العصي التي لديهم؟
-- **Ground Truth**: `34` | **Baseline Answer**: `None` | **GRPO Answer**: `34.0`
+### Improvement 5 (`5f482d9505f408e8`)
+- **Question**: يحاول جونتر حساب عدد حلوى الهلام في برطمان. يسأل أصدقاءه عن عدد الحبات التي يعتقدون أنها في البرطمان. يقول أحدهم 80. يقول آخر 20 أكثر من نصف العدد الذي قاله الأول. ويقول ثالث أنها تزيد بنسبة 25% عن العدد الذي قاله الأول. ما هو متوسط تخمينهم؟
+- **Ground Truth**: `80` | **Baseline Answer**: `None` | **GRPO Answer**: `80.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's see. So the problem is about two friends playing a game of catching sticks. They have some red sticks and green sticks. Let me break it down step by step.
-
-First, it says there are 9 red sticks. Then, the number of green sticks is 5 more than the red ones. Wait, so green sticks are 5 more than red? So if red is 9, then green is 9 + 5 = 14? Let me check that again. The problem says "5 عصي زرقاء أكثر من الحمراء" which translates to "5 green sticks more than the red ones." So ye
+يقول أول صديق 80 حبة.
+يقول آخر صديق 20 + 80/2 = 20 + 40 = 60 حبة.
+يقول ثالث صديق 80 * 1.25 = 100 حبة.
+لذا، فإن متوسط تخمينهم هو (80 + 60 + 100)/3 = 240/3 = 80 حبة.
+</think>
+<answer>80</answer>
 ```
 
-### Improvement 6 (`75f1f2fc12d8b6cb`)
-- **Question**: السجادة أعرض من الكرسي بخمس أقدام. الأريكة أطول من ضعف عرض السجادة بقدمين. إذا كان عرض الكرسي 3 أقدام. فما هو طول الأريكة بالقدم؟
-- **Ground Truth**: `18` | **Baseline Answer**: `None` | **GRPO Answer**: `18.0`
+### Improvement 6 (`d4d318eb3f19f82a`)
+- **Question**: اشترى جون من ربطات العنق الحمراء ضعف ما اشتراه من ربطات العنق الزرقاء. تكلف ربطات العنق الحمراء 50% أكثر من ربطات العنق الزرقاء. أنفق 200 دولار على ربطات العنق الزرقاء التي تكلف 40 دولارًا لكل منها. كم أنفق على ربطات العنق؟
+- **Ground Truth**: `800` | **Baseline Answer**: `None` | **GRPO Answer**: `800.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's see. The problem is about the carpet being wider than the chair by five feet. The chair is taller than twice the width of the carpet by two feet. The chair's width is 3 feet. We need to find the length of the chair in feet.
-
-First, the carpet is wider than the chair by 5 feet. So if the chair is 3 feet wide, the carpet is 3 + 5 = 8 feet wide. That part makes sense.
-
-Next, the chair is taller than twice the width of the carpet by two feet. Wait, the wording says "أطول من ضعف ع
+اشترى جون 200/40 = 5 ربطات زرقاء.
+اشترى جون 5 * 2 = 10 ربطات حمراء.
+اشترى جون 10 * 1.5 = 15 ربطة حمراء.
+اشترى جون 200 + 15 * 40 = 200 + 600 = 800 دولارًا على ربطات العنق.
+</think>
+<answer>800</answer>
 ```
 
-### Improvement 7 (`b75be1b07db53e38`)
-- **Question**: في رحلة إلى مسابقة البحث عن الكنوز على مستوى المقاطعة، كان على 90 شخصًا أن ينقسموا إلى مجموعات لتبدأ المنافسة. ولكسر الحضور إلى مجموعات أصغر مع قادة مختلفين، تم تشكيل مجموعات مكونة من 9 أشخاص. إذا كان 3/5 من عدد المجموعات قد أحضر كل عضو منها قوقعتين بحريتين، فكم عدد القواقع البحرية التي أحضروها؟
-- **Ground Truth**: `108` | **Baseline Answer**: `None` | **GRPO Answer**: `108.0`
+### Improvement 7 (`c2aa5cfba0248ff3`)
+- **Question**: يمكن لجسر خشبي أن يتحمل ما لا يزيد عن 5000 رطل. ستمر شاحنة تسليم محملة بصناديق متطابقة، يبلغ وزن كل منها 15 رطلاً، فوق الجسر. يبلغ الوزن الإجمالي للسائق والشاحنة الفارغة 3755 رطلاً. ما هو الحد الأقصى لعدد الصناديق التي يمكن تحميلها على الشاحنة دون تجاوز حد الوزن المسموح به للجسر؟
+- **Ground Truth**: `83` | **Baseline Answer**: `None` | **GRPO Answer**: `83.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's try to solve this problem step by step. So, the problem is about a group of 90 people who were divided into teams of 9 people each. Then, they formed smaller groups with different leaders. The question is asking how many sea pearls they brought. 
-
-First, I need to figure out how many teams there were. Since there are 90 people and each team has 9 members, the number of teams is 90 divided by 9. Let me calculate that: 90 ÷ 9 = 10. So there are 10 teams.
-
-Next, the problem says
+يبلغ وزن الشاحنة والسائق 3755 رطلاً، لذا يبلغ وزن الصناديق المتبقية 5000 رطل - 3755 رطلاً = 1245 رطلاً.
+يبلغ وزن كل صندوق 15 رطلاً، لذا يبلغ عدد الصناديق 1245 رطلاً ÷ 15 رطلاً = 83 صندوق.
+</think>
+<answer>83</answer>
 ```
 
-### Improvement 8 (`e9d0118c2ba04a34`)
-- **Question**: يمتلك أوسكار 24 مصاصة حلوى ويأكل اثنتين في طريقه إلى المدرسة. ويقدم 14 منهم إلى أصدقائه. ويشتري ضعفي عدد المصاصات التي قدمها لأصدقائه في طريق عودته إلى المنزل. يأكل 3 مصاصات أخرى في تلك الليلة و2 مصاصة أخرى في الصباح. كم عدد المصاصات التي لدى أوسكار؟
-- **Ground Truth**: `31` | **Baseline Answer**: `None` | **GRPO Answer**: `31.0`
+### Improvement 8 (`e1d70cf7b47cc144`)
+- **Question**: اشترت جانيت بروش لابنتها. دفعت 500 دولار مقابل المواد لصنعها ثم 800 دولار أخرى لصانع المجوهرات لتصميمها. بعد ذلك، دفعت 10% من إجمالي السعر للتأمين عليها. كم دفعت في المجمل؟
+- **Ground Truth**: `1430` | **Baseline Answer**: `None` | **GRPO Answer**: `1430.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's see. So the problem is about Oscar who has 24 candies. He eats 2 in the way to school. Then 14 are given to his friends. Then he buys twice the number given to friends, which is 2 times 14, so 28. Then he eats 3 more in the evening and 2 in the morning. So total candies eaten are 3+2=5. So the question is how many candies does Oscar have left?
-
-Wait, let me check again. Original amount: 24. He eats 2, so 24-2=22. Then gives 14 to friends, so 22-14=8. Then buys twice the numbe
+أولاً، اجمع مبلغ المواد والصيغة: 500 دولار + 800 دولار = 1300 دولار.
+ثم اجمع 10% من 1300 دولار للتأمين: 1300 دولار × 0.10 = 130 دولار.
+وبالتالي، دفعت جانيت 1300 دولار + 130 دولار = 1430 دولار في المجمل.
+</think>
+<answer>1430</answer>
 ```
 
-### Failure Case 1 (`729efd87bf77d3e1`)
+### Failure Case 1 (`486d8ff82ef6901b`)
+- **Question**: في فصل رقص يضم 20 طالبًا، التحق 20٪ برقص معاصر، و25٪ من الباقين التحقوا برقص الجاز، وبقية الطلاب التحقوا برقص الهيب هوب. ما هي النسبة المئوية للطلاب المسجلين في رقص الهيب هوب؟
+- **Ground Truth**: `60` | **Baseline Answer**: `60.0` | **GRPO Answer**: `65.0`
+- **GRPO Completion**:
+```text
+<think>
+يبلغ عدد الطلاب المسجلين في رقص الجاز 25/100 * 20 = 5 طلاب.
+يبلغ عدد الطلاب المسجلين في رقص الهيب هوب 20 - 2 - 5 = 13 طالبًا.
+لذلك، فإن النسبة المئوية للطلاب المسجلين في رقص الهيب هوب هي 13/20 * 100 = 65%.
+</think>
+<answer>65</answer>
+```
+
+### Failure Case 2 (`729efd87bf77d3e1`)
 - **Question**: تغادر قطاران سان رافائيل في نفس الوقت. ويبدآن السفر غربًا، حيث يسافر كل منهما مسافة 80 ميلاً. وفي اليوم التالي، يسافران شمالاً لمسافة 150 ميلاً. فما هي المسافة التي قطعها كل قطار خلال اليومين؟
-- **Ground Truth**: `230` | **Baseline Answer**: `230.0` | **GRPO Answer**: `None`
+- **Ground Truth**: `230` | **Baseline Answer**: `230.0` | **GRPO Answer**: `460.0`
 - **GRPO Completion**:
 ```text
 <think>
-Okay, let's see. So there's this problem about two trains leaving San Rafael at the same time, going west and east, respectively. Then the next day, they both go north for 150 miles. The question is asking for the distance each train traveled in the two days.
-
-Wait, the problem says they start traveling west and east, but then the next day they go north. Wait, maybe I need to visualize this. Let me think. If they start at the same time, going west and east, then the next day they go nort
-```
-
-### Failure Case 2 (`e174a0bd076f8d73`)
-- **Question**: ينصهر شمعة بمقدار 2 سنتيمتر في كل ساعة من وقت اشتعالها. كم سينقص طول الشمعة بعد اشتعالها من الساعة 1 ظهراً حتى الساعة 5 مساءً؟
-- **Ground Truth**: `8` | **Baseline Answer**: `8.0` | **GRPO Answer**: `12.0`
-- **GRPO Completion**:
-```text
-<think>
-Okay, let's see. The problem is about a candle that melts 2 centimeters every hour. We need to find out how much less the candle's length will be after 6 hours, from 1 PM to 5 PM. Wait, from 1 PM to 5 PM is 6 hours. So, the candle melts 2 cm each hour. That would be 2 cm/hour * 6 hours = 12 cm. So the remaining length would be the original length minus 12 cm. But wait, the original length isn't given. Hmm, but maybe the question is just asking how much less it has melted, not the origina
+في اليوم الأول، سافر قطاران مسافة 80 ميلاً.
+وبالتالي، سافر قطاران مسافة 80*2= 160 ميلاً في اليوم الأول.
+في اليوم الثاني، سافر قطاران مسافة 150 ميلاً.
+وبالتالي، سافر قطاران مسافة 150*2= 300 ميلاً في اليوم الثاني.
+وبالتالي، سافر قطاران مسافة 160+300= 460 ميلاً في اليومين.
+</think>
+<answer>460</answer>
 ```
 
 
-## Training Configuration
+## Training Configuration (`v1.1.0`)
 
-- **Method**: 4-bit QLoRA GRPO (`lora_rank=16`, `lora_alpha=16`, `optim=paged_adamw_8bit`, `learning_rate=5e-6`, `max_grad_norm=0.5`, `num_generations=6`, `max_completion_length=640`, `max_steps=1000`)
-- **Hardware**: Kaggle `NVIDIA Tesla T4` (16 GB VRAM), `fp16=true`, `bf16=false`, `use_vllm=false`
+- **Stage 1 (Arabic CoT SFT Cold-Start)**: 400 clean Arabic examples (`>= 60%` Arabic letters, strictly disjoint from `eval_manifest.json`), 2 epochs, `lora_rank=16`, `lr=2e-4`, `optim=paged_adamw_8bit`.
+- **Stage 2 (Language-Gated GRPO)**: 800 steps, `arabic_gated_correctness=true` (`2.0` if Arabic ratio `>= 0.70`, else `0.8`), `arabic_consistency_reward` weight `1.0`, `num_generations=6`, `max_completion_length=640`, `lr=5e-6`, `max_grad_norm=0.5`.
+- **Hardware**: Kaggle `NVIDIA Tesla T4` (16 GB VRAM), `fp16=true`, `bf16=false`, `use_vllm=false`.
+- **License**: Apache License 2.0 (see `LICENSE` and `NOTICE`).
 - **Repository**: [tahadeab-ai/ara-reason-grpo](https://github.com/tahadeab-ai/ara-reason-grpo)

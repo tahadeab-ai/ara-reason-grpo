@@ -1,50 +1,57 @@
 # ara-reason-grpo
 
-Arabic mathematical reasoning with Group Relative Policy Optimization (GRPO) on `unsloth/Qwen3-1.7B`, engineered for Kaggle T4 (16GB VRAM) GPUs.
+Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `unsloth/Qwen3-1.7B`, engineered for Kaggle T4 (16GB VRAM) GPUs and licensed under **Apache 2.0**.
 
 ## Overview
 
-This repository trains and evaluates an Arabic math reasoning model using 4-bit QLoRA and GRPO on `IFM/Arabic-gsm8k_verified` (fallback: `Omartificial-Intelligence-Space/Arabic-gsm8k`). All configurations, memory budgets, and logging workflows are tailored for Kaggle's T4 / T4x2 environment and 12-hour session limits.
+`ara-reason-grpo` trains and evaluates an Arabic math reasoning model on `IFM/Arabic-gsm8k_verified` (`7,473` train / `1,306` test, 0% train/test leakage verified via SHA-256).
 
-## Architecture
+- **`v1.0.0` (GRPO-Only)**: Raised accuracy from `37.83%` to `53.06%` (`+15.24 pp`), but `Qwen3-1.7B` kept its English `<think>` prior (`0.94%` Arabic purity, `70.29%` English leakage inside `<think>`).
+- **`v1.1.0` (SFT Cold-Start + Language-Gated GRPO)**: Added a 400-example Arabic CoT SFT warmup (`src/sft_coldstart.py`) plus Arabic-gated correctness (`2.0` if Arabic ratio `>= 0.70`, else `0.8`) and `arabic_consistency_reward` weight `1.0`. This achieved **98.61% Arabic Purity** inside `<think>` and **98.85% Format Compliance** (`0.92%` English leakage).
 
-- **Base Model**: `unsloth/Qwen3-1.7B` (4-bit QLoRA, `fp16=true`, `bf16=false`, `lora_rank=16`, `paged_adamw_8bit`).
-- **Compute Target**: Single-GPU T4 processes (`CUDA_VISIBLE_DEVICES=0/1` on T4x2 for parallel ablations or 2-shard evaluation). TPU v3-8 is excluded (see [docs/DECISIONS.md](docs/DECISIONS.md)).
+## Architecture & Configs
+
+- **Base Model**: `unsloth/Qwen3-1.7B` (Apache 2.0, 4-bit QLoRA, `fp16=true`, `bf16=false`, `lora_rank=16`, `paged_adamw_8bit`).
+- **Dataset Snapshot**: `IFM/Arabic-gsm8k_verified` (MIT, pinned revision `7004c5c0783fb16da73e62f5a47cab1c0820fae2`).
+- **Compute Target**: Single-GPU T4 processes (`CUDA_VISIBLE_DEVICES=0/1` on T4x2 for parallel 2-shard evaluation). See [docs/DECISIONS.md](docs/DECISIONS.md).
 - **Configs**:
   - [configs/grpo_t4_smoke.yaml](configs/grpo_t4_smoke.yaml) — 20-step smoke test & `use_vllm` gate benchmark.
-  - [configs/grpo_t4_full.yaml](configs/grpo_t4_full.yaml) — 1000-step full run with 10h 40m wall-clock safety cutoff.
-- **Provenance**: Immutable `runs/<run_id>/` logs and checkpoints pushed to Hugging Face Hub (`tahadhiab/ara-reason-grpo-checkpoints`).
+  - [configs/grpo_t4_full.yaml](configs/grpo_t4_full.yaml) — `v1.0.0` 1000-step GRPO-only run.
+  - [configs/grpo_t4_v1_1.yaml](configs/grpo_t4_v1_1.yaml) — `v1.1.0` 800-step language-gated GRPO initialized from `runs/sft_coldstart_v1_1/adapter/`.
 
-## Phase Status
+## 3-Way Ablation Results (`IFM/Arabic-gsm8k_verified`, N = 1,306)
 
-| Phase | Description | Status |
-| --- | --- | --- |
-| Phase 0 | Repo scaffolding, configs, decisions, CI, dataset revision pinning | Done |
-| Phase 1 | Reward functions, prompt formatting, `smoke_fix_verify`, and full Baseline (`37.83%` acc, `19.91%` format) | Done (`v0.2.0-baseline`) |
-| Phase 2 | Full GRPO training & checkpointing on Kaggle T4 (`configs/grpo_t4_full.yaml`) | Done (`1,000` steps) |
-| Phase 3 | Final evaluation, automated reporting, and model card | Done (`53.06%` acc, `70.29%` format) |
-| Phase 4 | GGUF export (`Q4_K_M` & `Q8_0`), public HF publishing, and `v1.0.0` release | Done (`v1.0.0`) |
+*(English and CJK leakage rates are computed strictly inside extracted `<think>` text, excluding XML tags.)*
+
+| Metric | Baseline (`v0.2.0`) | GRPO-Only (`v1.0.0`) | SFT+Arabic-GRPO (`v1.1.0`) | Delta (`v1.1` vs `v0.2`) |
+| --- | --- | --- | --- | --- |
+| **Accuracy (95% CI)** | 37.83% `[35.07%, 40.51%]` | 53.06% `[50.54%, 55.59%]` | **38.97%** `[36.22%, 41.65%]` | **+1.15 pp** |
+| **Format Compliance** | 19.91% | 70.29% | **98.85%** | **+78.94 pp** |
+| **Arabic Purity (`<think>`)** | 0.19% | 0.94% | **98.61%** | **+98.42 pp** |
+| **English Leakage (`<think>`)** | 19.91% | 70.29% | **0.92%** | **-18.99 pp** |
+| **CJK Leakage (`<think>`)** | 0.00% | 0.00% | **0.08%** | **+0.08 pp** |
+| **Mean `<think>` Length** | 231.5 chars | 637.0 chars | **199.4 chars** | **-32.1 chars** |
+
+![v1.1.0 GRPO Reward Curves](docs/assets/reward_curves_v1_1.png)
+![3-Way Ablation](docs/assets/ablation_3way.png)
 
 ## Public Release Links
 
 - **Hugging Face Model**: [tahadhiab/ara-reason-qwen3-1.7b-grpo](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
-- **GGUF (`Q4_K_M`, 1.11 GB)**: [ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/blob/main/ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf)
-- **GGUF (`Q8_0`, 1.83 GB)**: [ara-reason-qwen3-1.7b-grpo-Q8_0.gguf](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/blob/main/ara-reason-qwen3-1.7b-grpo-Q8_0.gguf)
-- **Dataset Snapshot**: [IFM/Arabic-gsm8k_verified](https://huggingface.co/datasets/IFM/Arabic-gsm8k_verified/tree/7004c5c0783fb16da73e62f5a47cab1c0820fae2) (`tahadhiab/ara-reason-grpo-checkpoints/dataset_snapshot/`)
+- **GGUF (`Q4_K_M`)**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf`
+- **GGUF (`Q8_0`)**: `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf`
+- **Ollama Modelfile**: [Modelfile](Modelfile)
 
-## Results (`IFM/Arabic-gsm8k_verified`, N = 1,306)
+## Local & Android Usage (One-Line Quickstart)
 
-| Metric | Baseline (`Qwen3-1.7B`) | GRPO (`step 1000`) | Delta |
-| --- | --- | --- | --- |
-| **Accuracy (95% Bootstrap CI)** | 37.83% `[35.07%, 40.51%]` | **53.06%** `[50.54%, 55.59%]` | **+15.24 pp** |
-| **Format Compliance** | 19.91% | **70.29%** | **+50.38 pp** |
-| **Mean Arabic Consistency** | 0.0007 | **0.0037** | **+0.0030** |
-| **CJK Leakage Rate** | 0.23% | **0.08%** | **-0.15 pp** |
-| **Mean `<think>` Length** | 231.5 chars | **637.0 chars** | **+405.5 chars** |
+```bash
+# Ollama (using included Modelfile + Q4_K_M GGUF)
+ollama create ara-reason -f Modelfile && ollama run ara-reason "اشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟"
 
-![GRPO Reward Curves](docs/assets/reward_curves.png)
-![Baseline vs GRPO](docs/assets/baseline_vs_grpo.png)
+# llama.cpp (Desktop or Android Termux)
+llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M -p "<|im_start|>system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين <think>...</think>، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين <answer>...</answer> دون أي نص إضافي بعدهما.<|im_end|>\n<|im_start|>user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟<|im_end|>\n<|im_start|>assistant\n"
+```
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE) (see [NOTICE](NOTICE) for third-party attributions).
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for third-party model and dataset attributions.

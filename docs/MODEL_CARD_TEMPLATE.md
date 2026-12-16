@@ -34,43 +34,52 @@ Arabic mathematical reasoning model fine-tuned from `unsloth/Qwen3-1.7B` using *
 
 ## Evaluation Summary (`main_test`, N = {{TOTAL_TEST}})
 
-| Metric | Baseline (`Qwen3-1.7B`) | GRPO (`step 1000`) | Delta |
+{{ABLATION_3WAY_TABLE}}
+
+### Paired Comparison (`Baseline v0.2.0` vs `SFT+Arabic-GRPO v1.1.0`)
+
+| Metric | Baseline (`Qwen3-1.7B`) | `v1.1.0` (`SFT + Arabic-GRPO`) | Delta |
 | --- | --- | --- | --- |
 | **Accuracy (95% Bootstrap CI)** | {{BASE_ACC}} ({{BASE_CI}}) | {{GRPO_ACC}} ({{GRPO_CI}}) | {{DELTA_ACC}} |
 | **Format Compliance (`<think>...</think><answer>...</answer>`)** | {{BASE_FMT}} | {{GRPO_FMT}} | {{DELTA_FMT}} |
 | **Mean Arabic Consistency Score** | {{BASE_ARA}} | {{GRPO_ARA}} | {{DELTA_ARA}} |
-| **English Leakage Rate (`[A-Za-z]{3,}`)** | {{BASE_ENG}} | {{GRPO_ENG}} | {{DELTA_ENG}} |
-| **CJK Leakage Rate** | {{BASE_CJK}} | {{GRPO_CJK}} | {{DELTA_CJK}} |
+| **English Leakage Rate (`<think>` only, `[A-Za-z]{3,}`)** | {{BASE_ENG}} | {{GRPO_ENG}} | {{DELTA_ENG}} |
+| **CJK Leakage Rate (`<think>` only)** | {{BASE_CJK}} | {{GRPO_CJK}} | {{DELTA_CJK}} |
 | **Mean `<think>` Length (chars)** | {{BASE_THINK}} | {{GRPO_THINK}} | {{DELTA_THINK}} |
 
 ## Training & Evaluation Charts
 
-![GRPO Training Reward Curves](docs/assets/reward_curves.png)
+![v1.1.0 GRPO Training Reward Curves](docs/assets/reward_curves_v1_1.png)
 
-![Baseline vs GRPO Evaluation](docs/assets/baseline_vs_grpo.png)
+![3-Way Ablation](docs/assets/ablation_3way.png)
 
 ## Available Artifacts
 
 - **LoRA Adapter & Merged Weights**: `tahadhiab/ara-reason-qwen3-1.7b-grpo`
 - **GGUF Quantizations**:
-  - `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (~1.0 GB, recommended for CPU/edge)
+  - `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (recommended for CPU/edge/Android)
   - `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf` (high-precision 8-bit quantization)
-- **Evaluation Provenance**: `eval_results/eval_baseline.jsonl`, `eval_results/eval_grpo.jsonl`, `docs/eval_manifest.json`
+- **Ollama Modelfile**: `Modelfile`
+- **Evaluation Provenance**: `eval_results/eval_baseline.jsonl`, `eval_results/eval_grpo_v1_0.jsonl`, `eval_results/eval_grpo_v1_1.jsonl`, `eval_results/eval_manifest.json`
 
-## Quickstart (llama.cpp / Ollama / Transformers)
+## Quickstart (Ollama / llama.cpp / Android Termux)
 
 ```bash
-# Run with llama.cpp
-llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M \
-  -p "<|im_start|>system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين <think>...</think>، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين <answer>...</answer> دون أي نص إضافي بعدهما.<|im_end|>\n<|im_start|>user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟<|im_end|>\n<|im_start|>assistant\n"
+# 1. One-line Ollama setup (using included Modelfile + Q4_K_M GGUF)
+ollama create ara-reason -f Modelfile && ollama run ara-reason "اشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟"
+
+# 2. One-line llama.cpp (Desktop or Android Termux)
+llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M -p "<|im_start|>system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين <think>...</think>، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين <answer>...</answer> دون أي نص إضافي بعدهما.<|im_end|>\n<|im_start|>user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟<|im_end|>\n<|im_start|>assistant\n"
 ```
 
 ## Qualitative Examples (8 Improvements + 2 Failure Cases)
 
 {{QUALITATIVE_EXAMPLES}}
 
-## Training Configuration
+## Training Configuration (`v1.1.0`)
 
-- **Method**: 4-bit QLoRA GRPO (`lora_rank=16`, `lora_alpha=16`, `optim=paged_adamw_8bit`, `learning_rate=5e-6`, `max_grad_norm=0.5`, `num_generations=6`, `max_completion_length=640`, `max_steps=1000`)
-- **Hardware**: Kaggle `NVIDIA Tesla T4` (16 GB VRAM), `fp16=true`, `bf16=false`, `use_vllm=false`
+- **Stage 1 (Arabic CoT SFT Cold-Start)**: 400 clean Arabic examples (`>= 60%` Arabic letters, strictly disjoint from `eval_manifest.json`), 2 epochs, `lora_rank=16`, `lr=2e-4`, `optim=paged_adamw_8bit`.
+- **Stage 2 (Language-Gated GRPO)**: 800 steps, `arabic_gated_correctness=true` (`2.0` if Arabic ratio `>= 0.70`, else `0.8`), `arabic_consistency_reward` weight `1.0`, `num_generations=6`, `max_completion_length=640`, `lr=5e-6`, `max_grad_norm=0.5`.
+- **Hardware**: Kaggle `NVIDIA Tesla T4` (16 GB VRAM), `fp16=true`, `bf16=false`, `use_vllm=false`.
+- **License**: Apache License 2.0 (see `LICENSE` and `NOTICE`).
 - **Repository**: [tahadeab-ai/ara-reason-grpo](https://github.com/tahadeab-ai/ara-reason-grpo)

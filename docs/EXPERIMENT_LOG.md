@@ -61,3 +61,13 @@ Environment: Kaggle Python `3.13.16`, `torch 2.11.0+cu130`, `CUDA 13.0`, `unslot
 - **GGUF (`Q4_K_M`)**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (`1,107,409,120` bytes)
 - **GGUF (`Q8_0`)**: `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf` (`1,834,426,592` bytes)
 - **Provenance**: `eval_results/eval_baseline.jsonl`, `eval_results/eval_grpo.jsonl`, `docs/eval_manifest.json`, `README.md`, `docs/assets/*.png`
+
+## `v1.1.0` — Arabic CoT SFT Cold-Start + Language-Gated GRPO
+
+- **SFT Cold-Start (`runs/sft_coldstart_v1_1/`)**: 400 clean Arabic examples (`>= 60%` Arabic letters, strictly disjoint from `docs/eval_manifest.json`), 2 epochs, `lora_rank=16`, `lr=2e-4`, `optim=paged_adamw_8bit`.
+- **Language-Gated GRPO (`grpo_v1_1_batch_1`, 800 steps)**: `configs/grpo_t4_v1_1.yaml`, `nan_steps=0`, `dead_group_ratio=0.0` at step 800, `rewards/format_reward/mean=0.5000`, `rewards/arabic_consistency_reward/mean=0.9864`, `rewards/numeric_format_reward/mean=0.4000`.
+- **3-Way Evaluation (`eval_grpo_v1_1`, N = 1,306, `think_text`-only leakage)**:
+  - **Baseline (`v0.2.0`)**: `37.83%` acc `[35.07%, 40.51%]`, `19.91%` format, `0.19%` Arabic purity, `19.91%` English leakage, `231.5` chars.
+  - **GRPO-Only (`v1.0.0`)**: `53.06%` acc `[50.54%, 55.59%]`, `70.29%` format, `0.94%` Arabic purity, `70.29%` English leakage, `637.0` chars.
+  - **SFT+Arabic-GRPO (`v1.1.0`)**: `38.97%` acc `[36.22%, 41.65%]`, `98.85%` format, `98.61%` Arabic purity, `0.92%` English leakage, `0.08%` CJK leakage, `199.4` chars.
+- **Charts**: [docs/assets/reward_curves_v1_1.png](docs/assets/reward_curves_v1_1.png), [docs/assets/ablation_3way.png](docs/assets/ablation_3way.png)

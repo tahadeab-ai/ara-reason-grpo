@@ -29,3 +29,16 @@
 - **Rationale**:
   - `IFM/Arabic-gsm8k_verified` publishes `main_train`, `main_test`, `socratic_train`, and `socratic_test` rather than generic `train`/`test` names. Using `main_train`/`main_test` avoids Socratic sub-question annotations while preserving an exact, reproducible commit hash.
 
+## 6. SFT Cold-Start + Language-Gated GRPO (`v1.1.0`)
+- **Decision**: Precede GRPO with a 2-epoch, 400-example Arabic CoT SFT cold-start (`src/sft_coldstart.py`) and enable `arabic_gated_correctness: true` with `arabic_consistency_weight: 1.0` (`configs/grpo_t4_v1_1.yaml`).
+- **Rationale**:
+  - In `v1.0.0`, `correctness_reward=2.0` vs `arabic_consistency_reward=0.4` allowed `Qwen3-1.7B` to keep its English `<think>` prior (`0.94%` Arabic purity, `70.29%` English leakage inside `<think>`).
+  - SFT cold-start + language-gated correctness (`2.0` if Arabic ratio `>= 0.70`, else `0.8`) flipped `<think>` reasoning to **98.61% Arabic Purity** and **98.85% Format Compliance** (`0.92%` English leakage).
+  - Trade-off: `v1.1.0` achieved `38.97%` accuracy vs `53.06%` in `v1.0.0`, because concise Arabic SFT targets anchored `<think>` length to `199.4 chars` (vs `637.0 chars` in `v1.0.0`) and Qwen3-1.7B's base math prior is stronger in English.
+
+## 7. `think_text`-Only Leakage Metric & Apache-2.0 Migration (`v1.1.0`)
+- **Decision**: Migrate project license from MIT to Apache-2.0 (with `NOTICE`) and compute English/CJK leakage strictly inside extracted `<think>` text (excluding `<think>`/`<answer>` XML tags).
+- **Rationale**:
+  - Scanning full completions caused `<think>` and `<answer>` tags to trigger `[A-Za-z]{3,}`, falsely reporting 100% English leakage even on pure Arabic outputs.
+  - Apache-2.0 aligns with the `unsloth/Qwen3-1.7B` base model license and provides explicit patent grant protection.
+

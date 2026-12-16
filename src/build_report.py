@@ -14,6 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from src.resumable_eval import merge_shards_and_summarize  # noqa: E402
+from src.rewards import arabic_letter_ratio, extract_tags  # noqa: E402
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -50,6 +51,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Output JSON path for paired evaluation summary",
     )
     parser.add_argument("--seed", type=int, default=42, help="Bootstrap random seed")
+    parser.add_argument(
+        "--run-prefix",
+        default="grpo_full_batch_",
+        help="HF runs/ prefix for training metrics (e.g. grpo_v1_1_batch_)",
+    )
     return parser.parse_args(argv)
 
 
@@ -63,13 +69,16 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
     return records
 
 
-def load_training_metrics_from_hf(hf_repo: str) -> list[dict[str, Any]]:
-    """Discover and load all immutable `runs/grpo_full_batch_*/metrics_history.jsonl` files."""
+def load_training_metrics_from_hf(
+    hf_repo: str,
+    run_prefix: str = "grpo_full_batch_",
+) -> list[dict[str, Any]]:
+    """Discover and load all immutable `runs/<run_prefix>*/metrics_history.jsonl` files."""
     from huggingface_hub import HfApi, hf_hub_download
 
     api = HfApi()
     files = api.list_repo_files(hf_repo, repo_type="model")
-    pattern = re.compile(r"^runs/grpo_full_batch_(\d+)/metrics_history\.jsonl$")
+    pattern = re.compile(rf"^runs/{re.escape(run_prefix)}(\d+)/metrics_history\.jsonl$")
     matched: list[tuple[int, str]] = []
     for fname in files:
         m = pattern.match(fname)
@@ -103,8 +112,18 @@ def load_eval_records_from_hf(hf_repo: str, run_dir: str) -> Path:
 
 
 def compute_extended_metrics(jsonl_path: Path, seed: int = 42) -> dict[str, Any]:
-    """Compute core Bootstrap CI metrics plus English/CJK leakage rates inside `<think>`."""
-    return merge_shards_and_summarize([str(jsonl_path)], n_bootstrap=1000, seed=seed)
+    """Compute core Bootstrap CI metrics plus Arabic Purity % and leakage rates inside `<think>`."""
+    summary = merge_shards_and_summarize([str(jsonl_path)], n_bootstrap=1000, seed=seed)
+    rows = _read_jsonl(jsonl_path)
+    if not rows:
+        summary["arabic_purity_pct"] = 0.0
+        return summary
+    purities = [
+        arabic_letter_ratio(extract_tags(str(r.get("completion", "")))[0]) * 100.0
+        for r in rows
+    ]
+    summary["arabic_purity_pct"] = sum(purities) / len(purities)
+    return summary
 
 
 def compute_paired_deltas(
@@ -254,6 +273,122 @@ def plot_baseline_vs_grpo(
     plt.close(fig)
 
 
+def plot_ablation_3way(
+    baseline: dict[str, Any],
+    v1_0: dict[str, Any],
+    v1_1: dict[str, Any],
+    out_path: Path,
+) -> None:
+    """Generate `ablation_3way.png` comparing Baseline v0.2.0, GRPO v1.0.0, and SFT+GRPO v1.1.0."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    labels = ["Accuracy (%)", "Format (%)", "Arabic Purity (%)", "English Leak (%)"]
+    series = [
+        (
+            "Baseline v0.2.0",
+            "#7f8c8d",
+            [
+                baseline["accuracy"] * 100.0,
+                baseline["format_compliance_rate"] * 100.0,
+                baseline.get("arabic_purity_pct", 0.0),
+                baseline["english_leakage_rate"] * 100.0,
+            ],
+        ),
+        (
+            "GRPO-Only v1.0.0",
+            "#2980b9",
+            [
+                v1_0["accuracy"] * 100.0,
+                v1_0["format_compliance_rate"] * 100.0,
+                v1_0.get("arabic_purity_pct", 0.0),
+                v1_0["english_leakage_rate"] * 100.0,
+            ],
+        ),
+        (
+            "SFT+Arabic-GRPO v1.1.0",
+            "#1b7f5c",
+            [
+                v1_1["accuracy"] * 100.0,
+                v1_1["format_compliance_rate"] * 100.0,
+                v1_1.get("arabic_purity_pct", 0.0),
+                v1_1["english_leakage_rate"] * 100.0,
+            ],
+        ),
+    ]
+
+    x = list(range(len(labels)))
+    width = 0.25
+    fig, ax = plt.subplots(figsize=(9.5, 5.0), dpi=180)
+    for idx, (name, color, vals) in enumerate(series):
+        offset = (idx - 1) * width
+        bars = ax.bar([i + offset for i in x], vals, width, label=name, color=color)
+        for bar in bars:
+            h = bar.get_height()
+            ax.annotate(
+                f"{h:.1f}",
+                xy=(bar.get_x() + bar.get_width() / 2, h),
+                xytext=(0, 3),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                fontsize=7.5,
+            )
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.set_ylabel("Percentage (%)")
+    ax.set_title("3-Way Ablation on Arabic-gsm8k_verified (N=1,306)")
+    ax.set_ylim(0, 115)
+    ax.grid(axis="y", alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
+def format_ablation_3way_table(
+    baseline: dict[str, Any],
+    v1_0: dict[str, Any],
+    v1_1: dict[str, Any],
+) -> str:
+    """Format a 3-way Markdown comparison table with 95% Bootstrap CIs."""
+
+    def _ci(m: dict[str, Any]) -> str:
+        lo, hi = m["accuracy_ci_95"]
+        return f"[{lo * 100.0:.2f}%, {hi * 100.0:.2f}%]"
+
+    lines = [
+        "| Metric | Baseline (`v0.2.0`) | GRPO-Only (`v1.0.0`) | "
+        "SFT+Arabic-GRPO (`v1.1.0`) | Delta (`v1.1` vs `v0.2`) |",
+        "| --- | --- | --- | --- | --- |",
+        f"| **Accuracy (95% CI)** | {baseline['accuracy']*100:.2f}% {_ci(baseline)} | "
+        f"{v1_0['accuracy']*100:.2f}% {_ci(v1_0)} | "
+        f"**{v1_1['accuracy']*100:.2f}%** {_ci(v1_1)} | "
+        f"**{(v1_1['accuracy']-baseline['accuracy'])*100:+.2f} pp** |",
+        f"| **Format Compliance** | {baseline['format_compliance_rate']*100:.2f}% | "
+        f"{v1_0['format_compliance_rate']*100:.2f}% | "
+        f"**{v1_1['format_compliance_rate']*100:.2f}%** | "
+        f"**{(v1_1['format_compliance_rate']-baseline['format_compliance_rate'])*100:+.2f} pp** |",
+        f"| **Arabic Purity (`<think>`)** | {baseline.get('arabic_purity_pct', 0.0):.2f}% | "
+        f"{v1_0.get('arabic_purity_pct', 0.0):.2f}% | "
+        f"**{v1_1.get('arabic_purity_pct', 0.0):.2f}%** | "
+        f"**{v1_1.get('arabic_purity_pct', 0.0)-baseline.get('arabic_purity_pct', 0.0):+.2f}"
+        " pp** |",
+        f"| **English Leakage (`<think>`)** | {baseline['english_leakage_rate']*100:.2f}% | "
+        f"{v1_0['english_leakage_rate']*100:.2f}% | "
+        f"**{v1_1['english_leakage_rate']*100:.2f}%** | "
+        f"**{(v1_1['english_leakage_rate']-baseline['english_leakage_rate'])*100:+.2f} pp** |",
+        f"| **CJK Leakage (`<think>`)** | {baseline['cjk_leakage_rate']*100:.2f}% | "
+        f"{v1_0['cjk_leakage_rate']*100:.2f}% | "
+        f"**{v1_1['cjk_leakage_rate']*100:.2f}%** | "
+        f"**{(v1_1['cjk_leakage_rate']-baseline['cjk_leakage_rate'])*100:+.2f} pp** |",
+        f"| **Mean `<think>` Length** | {baseline['mean_think_chars']:.1f} chars | "
+        f"{v1_0['mean_think_chars']:.1f} chars | "
+        f"**{v1_1['mean_think_chars']:.1f} chars** | "
+        f"**{v1_1['mean_think_chars']-baseline['mean_think_chars']:+.1f} chars** |",
+    ]
+    return "\n".join(lines)
+
+
 def extract_qualitative_examples(
     baseline_rows: list[dict[str, Any]],
     grpo_rows: list[dict[str, Any]],
@@ -363,6 +498,7 @@ def render_model_card(
 
 def build_report(args: argparse.Namespace) -> dict[str, Any]:
     """Run full report generation and return structured summary dictionary."""
+    v11_jsonl: Path | None = None
     if args.local_dir:
         local_root = Path(args.local_dir)
         metrics: list[dict[str, Any]] = []
@@ -372,23 +508,48 @@ def build_report(args: argparse.Namespace) -> dict[str, Any]:
             )
         base_jsonl = local_root / "eval_baseline.jsonl"
         grpo_jsonl = local_root / "eval_grpo.jsonl"
+        candidate_v11 = local_root / "eval_grpo_v1_1.jsonl"
+        if candidate_v11.exists():
+            v11_jsonl = candidate_v11
     else:
-        metrics = load_training_metrics_from_hf(args.hf_repo)
+        metrics = load_training_metrics_from_hf(args.hf_repo, run_prefix=args.run_prefix)
         base_jsonl = load_eval_records_from_hf(args.hf_repo, "eval_baseline")
         grpo_jsonl = load_eval_records_from_hf(args.hf_repo, "eval_grpo")
+        try:
+            v11_jsonl = load_eval_records_from_hf(args.hf_repo, "eval_grpo_v1_1")
+        except Exception:
+            v11_jsonl = None
 
     baseline_summary = compute_extended_metrics(base_jsonl, seed=args.seed)
     grpo_summary = compute_extended_metrics(grpo_jsonl, seed=args.seed)
-    deltas = compute_paired_deltas(baseline_summary, grpo_summary)
+    target_jsonl = v11_jsonl if v11_jsonl is not None else grpo_jsonl
+    target_summary = (
+        compute_extended_metrics(v11_jsonl, seed=args.seed)
+        if v11_jsonl is not None
+        else grpo_summary
+    )
+    deltas = compute_paired_deltas(baseline_summary, target_summary)
 
     assets_dir = Path(args.assets_dir)
     if metrics:
-        plot_reward_curves(metrics, assets_dir / "reward_curves.png")
-    plot_baseline_vs_grpo(baseline_summary, grpo_summary, assets_dir / "baseline_vs_grpo.png")
+        curve_name = (
+            "reward_curves_v1_1.png"
+            if v11_jsonl is not None or "v1_1" in args.run_prefix
+            else "reward_curves.png"
+        )
+        plot_reward_curves(metrics, assets_dir / curve_name)
+    plot_baseline_vs_grpo(baseline_summary, target_summary, assets_dir / "baseline_vs_grpo.png")
+    if v11_jsonl is not None:
+        plot_ablation_3way(
+            baseline_summary,
+            grpo_summary,
+            target_summary,
+            assets_dir / "ablation_3way.png",
+        )
 
     improvements, failures = extract_qualitative_examples(
         _read_jsonl(base_jsonl),
-        _read_jsonl(grpo_jsonl),
+        _read_jsonl(target_jsonl),
     )
     examples_md = _format_examples_markdown(improvements, failures)
 
@@ -396,23 +557,37 @@ def build_report(args: argparse.Namespace) -> dict[str, Any]:
     card_md = render_model_card(
         template_text,
         baseline_summary,
-        grpo_summary,
+        target_summary,
         deltas,
         examples_md,
     )
+    if v11_jsonl is not None:
+        ablation_md = format_ablation_3way_table(baseline_summary, grpo_summary, target_summary)
+        card_md = card_md.replace("{{ABLATION_3WAY_TABLE}}", ablation_md)
+    else:
+        card_md = card_md.replace("{{ABLATION_3WAY_TABLE}}", "")
+
     card_out = Path(args.model_card_out)
     card_out.parent.mkdir(parents=True, exist_ok=True)
     card_out.write_text(card_md, encoding="utf-8")
 
-    report = {
+    report: dict[str, Any] = {
         "baseline": baseline_summary,
-        "grpo": grpo_summary,
+        "grpo": target_summary,
         "deltas": deltas,
         "num_training_steps": len(metrics),
         "num_improvements_sampled": len(improvements),
         "num_failures_sampled": len(failures),
         "model_card_path": str(card_out),
     }
+    if v11_jsonl is not None:
+        report["grpo_v1_0"] = grpo_summary
+        report["grpo_v1_1"] = target_summary
+        report["ablation_3way_markdown"] = format_ablation_3way_table(
+            baseline_summary,
+            grpo_summary,
+            target_summary,
+        )
     summary_out = Path(args.summary_out)
     summary_out.parent.mkdir(parents=True, exist_ok=True)
     summary_out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

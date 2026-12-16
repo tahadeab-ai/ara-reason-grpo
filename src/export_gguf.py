@@ -69,6 +69,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="docs/assets",
         help="Directory containing evaluation PNG charts",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-merge and overwrite existing model.safetensors on public-repo",
+    )
     return parser.parse_args(argv)
 
 
@@ -152,13 +157,13 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
     api.create_repo(repo_id=args.public_repo, repo_type="model", private=False, exist_ok=True)
 
     existing_files = set(api.list_repo_files(args.public_repo, repo_type="model"))
-    if "model.safetensors" in existing_files:
+    if "model.safetensors" in existing_files and not args.force:
         logger.info("Merged weights already on %s; downloading merged_16bit...", args.public_repo)
         snapshot_download(
             repo_id=args.public_repo,
             repo_type="model",
             local_dir=str(merged_dir),
-            ignore_patterns=["*.gguf", "eval_results/*", "docs/*"],
+            ignore_patterns=["*.gguf", "eval_results/*", "docs/*", "adapter/*"],
         )
     else:
         logger.info("Downloading %s/%s...", args.checkpoint_repo, args.checkpoint_subdir)
@@ -171,6 +176,25 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
         adapter_dir = ckpt_root / args.checkpoint_subdir
         if not (adapter_dir / "adapter_config.json").exists():
             raise FileNotFoundError(f"adapter_config.json not found in {adapter_dir}")
+
+        # Upload LoRA adapter under adapter/
+        adapter_upload_files = [
+            "adapter_config.json",
+            "adapter_model.safetensors",
+            "tokenizer.json",
+            "tokenizer_config.json",
+            "chat_template.jinja",
+            "README.md",
+        ]
+        for fname in adapter_upload_files:
+            fpath = adapter_dir / fname
+            if fpath.exists():
+                api.upload_file(
+                    path_or_fileobj=str(fpath),
+                    path_in_repo=f"adapter/{fname}",
+                    repo_id=args.public_repo,
+                    repo_type="model",
+                )
 
         from unsloth import FastLanguageModel
 
@@ -230,29 +254,44 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
     # Upload evaluation provenance JSONLs from private checkpoint repo
     for remote_src, remote_dst in (
         ("eval_baseline/merged.jsonl", "eval_results/eval_baseline.jsonl"),
-        ("eval_grpo/merged.jsonl", "eval_results/eval_grpo.jsonl"),
+        ("eval_grpo/merged.jsonl", "eval_results/eval_grpo_v1_0.jsonl"),
+        ("eval_grpo_v1_1/merged.jsonl", "eval_results/eval_grpo_v1_1.jsonl"),
     ):
-        local_jsonl = hf_hub_download(
-            repo_id=args.checkpoint_repo,
-            filename=remote_src,
-            repo_type="model",
-        )
-        api.upload_file(
-            path_or_fileobj=local_jsonl,
-            path_in_repo=remote_dst,
-            repo_id=args.public_repo,
-            repo_type="model",
-        )
+        try:
+            local_jsonl = hf_hub_download(
+                repo_id=args.checkpoint_repo,
+                filename=remote_src,
+                repo_type="model",
+            )
+            api.upload_file(
+                path_or_fileobj=local_jsonl,
+                path_in_repo=remote_dst,
+                repo_id=args.public_repo,
+                repo_type="model",
+            )
+        except Exception as exc:
+            logger.warning("Skipping %s -> %s: %s", remote_src, remote_dst, exc)
 
-    # Upload eval_manifest.json, Model Card README.md, and PNG charts
+    # Upload eval_manifest.json, Modelfile, LICENSE, NOTICE, Model Card README.md, and PNG charts
     manifest_path = Path(args.eval_manifest_path)
     if manifest_path.exists():
-        api.upload_file(
-            path_or_fileobj=str(manifest_path),
-            path_in_repo="docs/eval_manifest.json",
-            repo_id=args.public_repo,
-            repo_type="model",
-        )
+        for dst in ("eval_results/eval_manifest.json", "docs/eval_manifest.json"):
+            api.upload_file(
+                path_or_fileobj=str(manifest_path),
+                path_in_repo=dst,
+                repo_id=args.public_repo,
+                repo_type="model",
+            )
+
+    for root_file in ("Modelfile", "LICENSE", "NOTICE"):
+        fpath = Path(root_file)
+        if fpath.exists():
+            api.upload_file(
+                path_or_fileobj=str(fpath),
+                path_in_repo=root_file,
+                repo_id=args.public_repo,
+                repo_type="model",
+            )
 
     card_path = Path(args.model_card_path)
     if card_path.exists():
