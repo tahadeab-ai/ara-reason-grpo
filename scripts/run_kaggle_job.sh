@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LOG_FILE="/tmp/grpo_v1_1.log"
+LOG_FILE="/tmp/eval_grpo_v1_1.log"
 upload_log() {
   python -c "
 from pathlib import Path
@@ -10,7 +10,7 @@ p = Path('$LOG_FILE')
 if p.exists():
     HfApi().upload_file(
         path_or_fileobj=str(p),
-        path_in_repo='runs/grpo_v1_1_batch_1/launcher_stdout_stderr.log',
+        path_in_repo='eval_grpo_v1_1/stdout_stderr.log',
         repo_id='tahadhiab/ara-reason-grpo-checkpoints',
         repo_type='model',
     )
@@ -21,26 +21,59 @@ trap upload_log EXIT
 {
   echo "=== Installing Kaggle dependencies ==="
   python -m pip install --no-cache-dir -r requirements-kaggle.txt
-  python -c "import torch, unsloth, trl, transformers, bitsandbytes, peft; print('OK:', torch.__version__, trl.__version__)"
+  python -c "import torch, transformers, peft, datasets; print('OK:', torch.__version__)"
 
-  echo "=== Step 3A: Arabic CoT SFT Cold-Start (400 examples, 2 epochs) ==="
-  CUDA_VISIBLE_DEVICES=0 python -m src.sft_coldstart \
-    --model-name unsloth/Qwen3-1.7B \
+  echo "=== Downloading latest_checkpoint_v1_1 from HF ==="
+  python -c "
+from huggingface_hub import snapshot_download
+snapshot_download(
+    repo_id='tahadhiab/ara-reason-grpo-checkpoints',
+    repo_type='model',
+    allow_patterns='latest_checkpoint_v1_1/*',
+    local_dir='/kaggle/working/eval_ckpt',
+)
+"
+
+  echo "=== Running 2-Shard Parallel Evaluation (v1.1.0) on T4x2 ==="
+  CUDA_VISIBLE_DEVICES=0 python -m src.resumable_eval \
+    --model-path /kaggle/working/eval_ckpt/latest_checkpoint_v1_1 \
     --dataset-name IFM/Arabic-gsm8k_verified \
     --dataset-revision 7004c5c0783fb16da73e62f5a47cab1c0820fae2 \
-    --eval-manifest-path docs/eval_manifest.json \
-    --hf-checkpoint-repo tahadhiab/ara-reason-grpo-checkpoints \
-    --hf-run-prefix runs/sft_coldstart_v1_1 \
-    --num-examples 400 \
-    --min-arabic-ratio 0.60 \
-    --num-epochs 2 \
-    --learning-rate 2e-4 \
+    --output-jsonl outputs/eval_grpo_v1_1/shard_0.jsonl \
+    --hf-repo tahadhiab/ara-reason-grpo-checkpoints \
+    --hf-path eval_grpo_v1_1/shard_0.jsonl \
+    --shard-id 0 \
+    --num-shards 2 \
+    --batch-size 8 \
+    --max-new-tokens 640 \
+    --seed 42 &
+  PID0=$!
+
+  CUDA_VISIBLE_DEVICES=1 python -m src.resumable_eval \
+    --model-path /kaggle/working/eval_ckpt/latest_checkpoint_v1_1 \
+    --dataset-name IFM/Arabic-gsm8k_verified \
+    --dataset-revision 7004c5c0783fb16da73e62f5a47cab1c0820fae2 \
+    --output-jsonl outputs/eval_grpo_v1_1/shard_1.jsonl \
+    --hf-repo tahadhiab/ara-reason-grpo-checkpoints \
+    --hf-path eval_grpo_v1_1/shard_1.jsonl \
+    --shard-id 1 \
+    --num-shards 2 \
+    --batch-size 8 \
+    --max-new-tokens 640 \
+    --seed 42 &
+  PID1=$!
+
+  wait "$PID0" "$PID1"
+
+  echo "=== Merging Shards & Uploading eval_grpo_v1_1/merged.jsonl ==="
+  python -m src.resumable_eval \
+    --merge-inputs outputs/eval_grpo_v1_1/shard_0.jsonl outputs/eval_grpo_v1_1/shard_1.jsonl \
+    --merged-output outputs/eval_grpo_v1_1/merged.jsonl \
+    --summary-output outputs/eval_grpo_v1_1/summary.json \
+    --run-id eval_grpo_v1_1 \
+    --hf-repo tahadhiab/ara-reason-grpo-checkpoints \
+    --hf-path eval_grpo_v1_1 \
     --seed 42
 
-  echo "=== Step 3B: Language-Gated GRPO v1.1.0 (800 steps) ==="
-  CUDA_VISIBLE_DEVICES=0 python -m src.train_grpo \
-    --config configs/grpo_t4_v1_1.yaml \
-    --run-id grpo_v1_1_batch_1
-
-  echo "=== SFT Cold-Start + GRPO v1.1.0 Complete ==="
+  echo "=== v1.1.0 Evaluation Complete ==="
 } 2>&1 | tee "$LOG_FILE"
