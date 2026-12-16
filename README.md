@@ -1,5 +1,9 @@
 # ara-reason-grpo
 
+[![Hugging Face Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Live%20Demo%20Space-blue)](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
+[![Hugging Face Model](https://img.shields.io/badge/🤗%20Hugging%20Face-Model%20Weights-yellow)](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
+[![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
+
 Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `unsloth/Qwen3-1.7B`, engineered for Kaggle T4 (16GB VRAM) GPUs and licensed under **Apache 2.0**.
 
 ## Overview
@@ -32,11 +36,13 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
 | **CJK Leakage (`<think>`)** | 0.00% | 0.00% | **0.08%** | **+0.08 pp** |
 | **Mean `<think>` Length** | 231.5 chars | 637.0 chars | **199.4 chars** | **-32.1 chars** |
 
-![v1.1.0 GRPO Reward Curves](docs/assets/reward_curves_v1_1.png)
-![3-Way Ablation](docs/assets/ablation_3way.png)
+![v1.1.0 GRPO Reward Curves](./docs/assets/reward_curves_v1_1.png)
+
+![3-Way Ablation](./docs/assets/ablation_3way.png)
 
 ## Public Release Links
 
+- **Live Gradio Demo**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
 - **Hugging Face Model**: [tahadhiab/ara-reason-qwen3-1.7b-grpo](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 - **GGUF (`Q4_K_M`)**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf`
 - **GGUF (`Q8_0`)**: `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf`

@@ -30,6 +30,8 @@ model-index:
 
 # ara-reason-qwen3-1.7b-grpo
 
+[![Hugging Face Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Live%20Demo%20Space-blue)](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
+
 Arabic mathematical reasoning model fine-tuned from `unsloth/Qwen3-1.7B` using **Group Relative Policy Optimization (GRPO)** on `IFM/Arabic-gsm8k_verified` (`7,473` train / `1,306` test, 0% train/test leakage verified via SHA-256).
 
 ## Evaluation Summary (`main_test`, N = 1306)
@@ -56,12 +58,13 @@ Arabic mathematical reasoning model fine-tuned from `unsloth/Qwen3-1.7B` using *
 
 ## Training & Evaluation Charts
 
-![v1.1.0 GRPO Training Reward Curves](docs/assets/reward_curves_v1_1.png)
+![v1.1.0 GRPO Training Reward Curves](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/main/docs/assets/reward_curves_v1_1.png)
 
-![3-Way Ablation](docs/assets/ablation_3way.png)
+![3-Way Ablation](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/main/docs/assets/ablation_3way.png)
 
 ## Available Artifacts
 
+- **Live Demo Space**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
 - **LoRA Adapter & Merged Weights**: `tahadhiab/ara-reason-qwen3-1.7b-grpo`
 - **GGUF Quantizations**:
   - `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (recommended for CPU/edge/Android)
