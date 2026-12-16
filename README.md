@@ -1,8 +1,12 @@
 # ara-reason-grpo
 
-[![Hugging Face Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Live%20Demo%20Space-blue)](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
-[![Hugging Face Model](https://img.shields.io/badge/🤗%20Hugging%20Face-Model%20Weights-yellow)](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
-[![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
+[![Source license: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-315D91?style=flat-square)](LICENSE)
+[![Latest stable release](https://img.shields.io/github/v/release/tahadeab-ai/ara-reason-grpo?style=flat-square)](https://github.com/tahadeab-ai/ara-reason-grpo/releases/latest)
+[![CPU checks and evaluation smoke tests](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml)
+
+[![Transformers dependency](https://img.shields.io/badge/Transformers-374D76?style=flat-square&logo=huggingface)](https://huggingface.co/docs/transformers/)
+[![Supervised fine-tuning and GRPO training pipeline](https://img.shields.io/badge/Training-SFT%20%2B%20GRPO-4C5B77?style=flat-square)](src/train_grpo.py)
+[![Hugging Face model](https://img.shields.io/badge/Hugging%20Face-Model-FFCA28?style=flat-square&logo=huggingface&logoColor=212529)](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 
 Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `unsloth/Qwen3-1.7B`, engineered for Kaggle T4 (16GB VRAM) GPUs and licensed under **Apache 2.0**.
 
