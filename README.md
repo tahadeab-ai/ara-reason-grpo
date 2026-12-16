@@ -1,8 +1,19 @@
 # ara-reason-grpo
 
-[![Hugging Face Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Live%20Demo%20Space-blue)](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
+[![CI](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml/badge.svg)](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/tahadeab-ai/ara-reason-grpo?label=Release&color=blue)](https://github.com/tahadeab-ai/ara-reason-grpo/releases/tag/v1.1.0)
+[![Hugging Face Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Live%20Showcase%20Space-blue)](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
 [![Hugging Face Model](https://img.shields.io/badge/🤗%20Hugging%20Face-Model%20Weights-yellow)](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
+
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](requirements-kaggle.txt)
+[![Unsloth](https://img.shields.io/badge/Unsloth-Fast%20QLoRA-00A67E)](requirements-kaggle.txt)
+[![TRL](https://img.shields.io/badge/TRL-GRPO%20%2F%20SFT-FF6F00)](requirements-kaggle.txt)
+[![4-bit QLoRA](https://img.shields.io/badge/4--bit-QLoRA-6B46C1)](configs/grpo_t4_v1_1.yaml)
+[![llama.cpp](https://img.shields.io/badge/llama.cpp-GGUF%20Q4__K__M%20%2F%20Q8__0-2C5282)](src/export_gguf.py)
+[![Ollama](https://img.shields.io/badge/Ollama-Modelfile-000000)](Modelfile)
+[![Kaggle T4](https://img.shields.io/badge/Kaggle-T4%20%2F%20T4x2-20BEFF?logo=kaggle&logoColor=white)](scripts/run_kaggle_job.sh)
 
 Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `unsloth/Qwen3-1.7B`, engineered for Kaggle T4 (16GB VRAM) GPUs and licensed under **Apache 2.0**.
 
@@ -22,6 +33,17 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
   - [configs/grpo_t4_smoke.yaml](configs/grpo_t4_smoke.yaml) — 20-step smoke test & `use_vllm` gate benchmark.
   - [configs/grpo_t4_full.yaml](configs/grpo_t4_full.yaml) — `v1.0.0` 1000-step GRPO-only run.
   - [configs/grpo_t4_v1_1.yaml](configs/grpo_t4_v1_1.yaml) — `v1.1.0` 800-step language-gated GRPO initialized from `runs/sft_coldstart_v1_1/adapter/`.
+
+## Tech Stack & Engineering Highlights
+
+| Component | Stack / Mechanism | Purpose |
+| --- | --- | --- |
+| **RLVR Policy Optimization** | `TRL` (`GRPOTrainer`), Language-Gated Rewards | Deterministic math correctness + Arabic `<think>` purity |
+| **Arabic CoT Warmup** | `src/sft_coldstart.py` (`SFTTrainer`, 400 examples) | Shifts `<think>` prior from English to Modern Standard Arabic |
+| **Memory-Efficient Training** | `Unsloth` + 4-bit QLoRA + `paged_adamw_8bit` | Fits 6-generation GRPO rollouts within 16 GB Kaggle T4 VRAM |
+| **Edge Quantization** | `llama.cpp` (`Q4_K_M` 1.11 GB, `Q8_0` 1.83 GB) + `Modelfile` | Offline CPU, Ollama, and Android inference |
+| **Evaluation Rigor** | SHA-256 leakage checks + 1,000-sample Bootstrap CI | Zero train/test overlap across all 1,306 `main_test` problems |
+| **Reliability & CI** | `WallClockGuard`, 3-layer HF/Kaggle sync, GitHub Actions CI | Zero-loss resume across 12h sessions + `ruff` & `pytest` gates |
 
 ## 3-Way Ablation Results (`IFM/Arabic-gsm8k_verified`, N = 1,306)
 
