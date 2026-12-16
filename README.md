@@ -95,7 +95,7 @@ ruff check . && pytest -v
 
 ### Native Android App Integration (`SilentExec`)
 
-`ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (`1.11 GB`) integrates directly into **[SilentExec](https://github.com/tahadeab-ai/silent-exec)**'s on-device `llama.cpp` catalog with collapsible Arabic `<think>` cards via `ThinkStreamParser` for **100% offline Android inference**.
+[SilentExec Android](https://github.com/tahadeab-ai/silent-exec) is adding the Apache-2.0 `Q4_K_M` GGUF (1.11 GB download) to its on-device llama.cpp catalog for Arabic math in **Chat only**, not Agent mode. The app separates tagged reasoning from the final answer. Track availability in [SilentExec PR #12](https://github.com/tahadeab-ai/silent-exec/pull/12); this is not an APK release.
 
 ## License
 
