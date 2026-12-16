@@ -91,6 +91,10 @@ pip install -r space/requirements.txt && python space/app.py
 pytest -v
 ```
 
+### Native Android App Integration (`SilentExec`)
+
+`ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (`1.11 GB`) integrates directly into **[SilentExec](https://github.com/tahadeab-ai/silent-exec)**'s on-device `llama.cpp` catalog with collapsible Arabic `<think>` cards via `ThinkStreamParser` for **100% offline Android inference**.
+
 ## Qualitative Examples (8 Improvements + 2 Failure Cases)
 
 ### Improvement 1 (`a768b3f52367bc60`)
