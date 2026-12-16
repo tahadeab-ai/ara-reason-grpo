@@ -1,0 +1,332 @@
+[
+  {
+    "problem_id": "a768b3f52367bc60",
+    "question": "بطات جانيت تضع 16 بيضة في اليوم. فهي تأكل ثلاث منها على الفطور كل صباح وتخبز الكعك لأصدقائها كل يوم بأربع منها. إنها تبيع ما تبقى منها في سوق المزارعين كل يوم مقابل دولارين لكل بيضة بطازجة. كم تجني من الدولار كل يوم في سوق المزارعين؟",
+    "ground_truth": "18",
+    "baseline": {
+      "completion": "<think>\nOkay, let's see. So the problem is about Janet's eggs. She lays 16 eggs a day. She eats 3 for breakfast and bakes a cake using 4 eggs each day. Then she sells the remaining eggs at $1 each. We need to find out how much she makes per day from selling the eggs.\n\nFirst, I need to figure out how many eggs she uses in a day. She eats 3 eggs for breakfast and bakes a cake with 4 eggs. So that's 3 + 4 = 7 eggs used daily. \n\nThen, subtract that from the total eggs she lays each day. 16 minus 7 is 9 eggs left. \n\nEach egg is sold for $1, so 9 eggs times $1 is $9. \n\nWait, let me check again. 16 eggs total. 3 eaten, 4 used for cake. 3+4=7. 16-7=9. 9*1=9. Yeah, that seems right. So the answer should be $9.\n</think>\n\n<answer>9</answer>",
+      "think_text": "Okay, let's see. So the problem is about Janet's eggs. She lays 16 eggs a day. She eats 3 for breakfast and bakes a cake using 4 eggs each day. Then she sells the remaining eggs at $1 each. We need to find out how much she makes per day from selling the eggs.\n\nFirst, I need to figure out how many eggs she uses in a day. She eats 3 eggs for breakfast and bakes a cake with 4 eggs. So that's 3 + 4 = 7 eggs used daily. \n\nThen, subtract that from the total eggs she lays each day. 16 minus 7 is 9 eggs left. \n\nEach egg is sold for $1, so 9 eggs times $1 is $9. \n\nWait, let me check again. 16 eggs total. 3 eaten, 4 used for cake. 3+4=7. 16-7=9. 9*1=9. Yeah, that seems right. So the answer should be $9.",
+      "answer": 9.0,
+      "correct": false,
+      "format_valid": true,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 702
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. So the problem is about Janet's eggs. She lays 16 eggs a day. She eats 3 for breakfast every morning, and bakes 4 for her friends each day. Then she sells the remaining ones at $1 per egg at the market. We need to find out how much she earns each day in dollars.\n\nFirst, I need to figure out how many eggs she uses daily. She eats 3 in the morning and bakes 4 for her friends. So that's 3 + 4 = 7 eggs used daily. She starts with 16 eggs a day. So the remaining eggs would be 16 - 7 = 9. Then, she sells those 9 at $1 each. So 9 * 1 = $9. That should be the answer. Let me check again. 16 total, subtract 7 used, 9 left. Multiply by $1, yes, $9. Seems straightforward.\n</think>\n\n<answer>9</answer>",
+      "think_text": "Okay, let's see. So the problem is about Janet's eggs. She lays 16 eggs a day. She eats 3 for breakfast every morning, and bakes 4 for her friends each day. Then she sells the remaining ones at $1 per egg at the market. We need to find out how much she earns each day in dollars.\n\nFirst, I need to figure out how many eggs she uses daily. She eats 3 in the morning and bakes 4 for her friends. So that's 3 + 4 = 7 eggs used daily. She starts with 16 eggs a day. So the remaining eggs would be 16 - 7 = 9. Then, she sells those 9 at $1 each. So 9 * 1 = $9. That should be the answer. Let me check again. 16 total, subtract 7 used, 9 left. Multiply by $1, yes, $9. Seems straightforward.",
+      "answer": 9.0,
+      "correct": false,
+      "format_valid": true,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 685
+    },
+    "v1_1": {
+      "completion": "<think>\nيأكل جانيت 3 بيضات في اليوم، لذا تبقى 16-3= 13 بيضة في اليوم.\nتخبز جانيت 4 بيضات في اليوم، لذا تبقى 13-4= 9 بيضة في اليوم.\nتبيع جانيت 9 بيضات في اليوم، لذا تكسب 9*2= 18 دولارًا في اليوم.\n</think>\n<answer>18</answer>",
+      "think_text": "يأكل جانيت 3 بيضات في اليوم، لذا تبقى 16-3= 13 بيضة في اليوم.\nتخبز جانيت 4 بيضات في اليوم، لذا تبقى 13-4= 9 بيضة في اليوم.\nتبيع جانيت 9 بيضات في اليوم، لذا تكسب 9*2= 18 دولارًا في اليوم.",
+      "answer": 18.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 186
+    },
+    "category": "improved"
+  },
+  {
+    "problem_id": "a7372a6515bcc03e",
+    "question": "تملك تولوز ضعف عدد الأغنام التي تملكها تشارلستون. وتشارلستون تملك أربعة أضعاف عدد الأغنام التي تملكها سياتل. كم عدد الأغنام التي تمتلكها تولوز وتشارلستون وسياتل معًا إذا كانت سياتل تملك 20 خروفًا؟",
+    "ground_truth": "260",
+    "baseline": {
+      "completion": "<think>\nOkay, let's see. The problem is about figuring out the total number of sheep that Toluza, Charles, and Seattle have together. The information given is that Toluza has half the number of sheep that Charles has. And Charles has four times the number of sheep that Seattle has. Also, Seattle has 20 goats. Wait, but the question is about sheep, not goats. Hmm, maybe that's a typo? Or maybe it's just extra info. Let me check again.\n\nSo, the problem says: Toluza has half the number of sheep that Charles has. Charles has four times the number of sheep that Seattle has. Seattle has 20 goats. Wait, but the question is asking for the total number of sheep. So maybe the 20 goats are irrelevant? Or maybe it's a mistake and it should be 20 sheep? Because if it's goats, then the answer would be different. But the problem mentions sheep, so maybe it's a mistake. Let me assume that Seattle has 20 sheep, not goats. Otherwise, the problem is confusing.\n\nSo, let's proceed. Let me define variables. Let's let S be the number of sheep that Seattle has. Then, Charles has 4 times that, so Charles has 4S. Toluza has half of Charles's, so Toluza has (4S)/2 = 2S. Then the total number of sheep is S + 4S + 2S = 7S. But we need to find the value of S. The problem says Seattle has 20 goats, but if that's a mistake, maybe it's 20 sheep. So if Seattle has 20 sheep, then S = 20. Then total is 7*20 = 140. But if the 20 is goats, then we don't have enough info. But since the question is about sheep, I think the 20 is a mistake. So the answer would be 140.\n\nWait, but maybe the problem is correct. Let me check again. The problem says \"Seattle has 20 goats.\" But the question is about sheep. So maybe the 20 goats are part of the problem? But the question is asking for the total number of sheep. So maybe the 20 goats are irrelevant? Or maybe it's a trick question where the answer is 20? But that doesn't make sense.",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. The problem is about the number of sheep each person has. So, Tolu has half the number of sheep that Charles has. Charles has four times the number that Sarah has. And Sarah has 20 goats. We need to find the total number of sheep that Tolu, Charles, and Sarah have together.\n\nFirst, I need to figure out how many sheep each of them has. Let's start with Sarah. The problem says she has 20 goats. So Sarah's sheep are 20.\n\nNext, Charles has four times the number that Sarah has. So that's 4 times 20. Let me calculate that: 4 * 20 = 80. So Charles has 80 sheep.\n\nThen, Tolu has half the number that Charles has. So that's 80 divided by 2. 80 / 2 = 40. So Tolu has 40 sheep.\n\nNow, to find the total, we add up all three: Tolu's 40 + Charles's 80 + Sarah's 20. Let's do the math: 40 + 80 is 120, and 120 + 20 is 140. So the total number of sheep is 140.\n\nWait, but the question says \"number of sheep\" and mentions goats. But the problem says \"number of sheep\" so maybe the goats are separate. But the problem says \"sheep\" and \"goats\" are mentioned, but the question is about sheep. So maybe the goats are just extra info? Or maybe it's a translation issue. But the problem says \"sheep\" so I think the answer is 140.\n</think>\n\n<answer>140</answer>",
+      "think_text": "Okay, let's see. The problem is about the number of sheep each person has. So, Tolu has half the number of sheep that Charles has. Charles has four times the number that Sarah has. And Sarah has 20 goats. We need to find the total number of sheep that Tolu, Charles, and Sarah have together.\n\nFirst, I need to figure out how many sheep each of them has. Let's start with Sarah. The problem says she has 20 goats. So Sarah's sheep are 20.\n\nNext, Charles has four times the number that Sarah has. So that's 4 times 20. Let me calculate that: 4 * 20 = 80. So Charles has 80 sheep.\n\nThen, Tolu has half the number that Charles has. So that's 80 divided by 2. 80 / 2 = 40. So Tolu has 40 sheep.\n\nNow, to find the total, we add up all three: Tolu's 40 + Charles's 80 + Sarah's 20. Let's do the math: 40 + 80 is 120, and 120 + 20 is 140. So the total number of sheep is 140.\n\nWait, but the question says \"number of sheep\" and mentions goats. But the problem says \"number of sheep\" so maybe the goats are separate. But the problem says \"sheep\" and \"goats\" are mentioned, but the question is about sheep. So maybe the goats are just extra info? Or maybe it's a translation issue. But the problem says \"sheep\" so I think the answer is 140.",
+      "answer": 140.0,
+      "correct": false,
+      "format_valid": true,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 1229
+    },
+    "v1_1": {
+      "completion": "<think>\nتشارلستون تملك 4 × 20 = 80 خروفًا.\nتولوز تملك 2 × 80 = 160 خروفًا.\nمعًا، تمتلك تولوز وتشارلستون وسياتل 80 + 160 + 20 = 260 خروفًا.\n</think>\n<answer>260</answer>",
+      "think_text": "تشارلستون تملك 4 × 20 = 80 خروفًا.\nتولوز تملك 2 × 80 = 160 خروفًا.\nمعًا، تمتلك تولوز وتشارلستون وسياتل 80 + 160 + 20 = 260 خروفًا.",
+      "answer": 260.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 130
+    },
+    "category": "improved"
+  },
+  {
+    "problem_id": "e8fba158d57c2f31",
+    "question": "كان لدى برنامج جديد 60 عملية تنزيل في الشهر الأول. وكان عدد عمليات التنزيل في الشهر الثاني ثلاثة أضعاف التنزيلات في الشهر الأول، لكنه انخفض بنسبة 30٪ في الشهر الثالث. ما هو إجمالي عدد التنزيلات التي حصل عليها البرنامج خلال الأشهر الثلاثة؟",
+    "ground_truth": "366",
+    "baseline": {
+      "completion": "<think>\nOkay, let's see. The problem is about calculating the total number of downloads over three months. Let me break it down step by step.\n\nFirst, the first month has 60 downloads. That's straightforward. Then, the second month's downloads are three times the first month's. So, 3 times 60. Let me calculate that: 3 * 60 = 180. So, 180 downloads in the second month.\n\nBut then there's the third month. It says the downloads decreased by 30% compared to the second month. Wait, so the second month was 180, and a 30% decrease. To find the third month's downloads, I need to calculate 30% of 180 and subtract that from 180. Alternatively, a 30% decrease means the third month is 70% of the second month's downloads. Let me confirm that. If something decreases by 30%, it's 100% - 30% = 70% remaining. So yes, 70% of 180.\n\nCalculating 70% of 180: 0.7 * 180. Let me do that. 0.7 * 180. Well, 10% of 180 is 18, so 70% is 7*18 = 126. So, 126 downloads in the third month.\n\nNow, to find the total over three months, I need to add the three months together: 60 (first) + 180 (second) + 126 (third). Let me add them step by step. 60 + 180 is 240. Then 240 + 126. Let's see, 240 + 120 is 360, plus 6 is 366. So the total is 366 downloads.\n\nWait, let me check again to make sure I didn't make a mistake. First month 60, second 180, third 126. 60 + 180 is 240. 240 + 126: 240 + 100 is 340, plus 2",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. The problem is about a program that had 60 downloads in the first month. Then in the second month, the number of downloads was three times the first month's. But then in the third month, it decreased by 30%. We need to find the total number of downloads over the three months.\n\nFirst, the first month is straightforward: 60 downloads. That's easy enough.\n\nFor the second month, it's three times the first month. So that's 60 multiplied by 3. Let me calculate that: 60 * 3 = 180. So the second month has 180 downloads.\n\nNow the third month. It decreased by 30% from the second month. Wait, so the third month's downloads are 70% of the second month's, right? Because a 30% decrease means 70% remaining. So 180 * 70% = 180 * 0.7. Let me do that calculation: 180 * 0.7 = 126. So the third month has 126 downloads.\n\nNow, adding up all three months: 60 (first) + 180 (second) + 126 (third). Let's add them step by step. 60 + 180 is 240. Then 240 + 126 is 366. So the total is 366.\n\nWait, let me check again. First month 60. Second month 180. Third month 126. Total 60 + 180 = 240, then 240 + 126 = 366. Yeah, that seems right. I don't think I made any mistakes here. The percentages and multiplications check out. So the answer should be 366.\n</think>\n\n<answer>366</answer>",
+      "think_text": "Okay, let's see. The problem is about a program that had 60 downloads in the first month. Then in the second month, the number of downloads was three times the first month's. But then in the third month, it decreased by 30%. We need to find the total number of downloads over the three months.\n\nFirst, the first month is straightforward: 60 downloads. That's easy enough.\n\nFor the second month, it's three times the first month. So that's 60 multiplied by 3. Let me calculate that: 60 * 3 = 180. So the second month has 180 downloads.\n\nNow the third month. It decreased by 30% from the second month. Wait, so the third month's downloads are 70% of the second month's, right? Because a 30% decrease means 70% remaining. So 180 * 70% = 180 * 0.7. Let me do that calculation: 180 * 0.7 = 126. So the third month has 126 downloads.\n\nNow, adding up all three months: 60 (first) + 180 (second) + 126 (third). Let's add them step by step. 60 + 180 is 240. Then 240 + 126 is 366. So the total is 366.\n\nWait, let me check again. First month 60. Second month 180. Third month 126. Total 60 + 180 = 240, then 240 + 126 = 366. Yeah, that seems right. I don't think I made any mistakes here. The percentages and multiplications check out. So the answer should be 366.",
+      "answer": 366.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 1254
+    },
+    "v1_1": {
+      "completion": "<think>\nفي الشهر الثاني، كان هناك 60 * 3 = 180 عملية تنزيل.\nفي الشهر الثالث، انخفض عدد التنزيلات بنسبة 30٪، مما يعني أن عدد التنزيلات في الشهر الثالث هو 180 * 0.7 = 126 عملية تنزيل.\nلذلك، فإن إجمالي عدد التنزيلات التي حصل عليها البرنامج خلال الأشهر الثلاثة هو 60 + 180 + 126 = 366 عملية تنزيل.\n</think>\n<answer>366</answer>",
+      "think_text": "في الشهر الثاني، كان هناك 60 * 3 = 180 عملية تنزيل.\nفي الشهر الثالث، انخفض عدد التنزيلات بنسبة 30٪، مما يعني أن عدد التنزيلات في الشهر الثالث هو 180 * 0.7 = 126 عملية تنزيل.\nلذلك، فإن إجمالي عدد التنزيلات التي حصل عليها البرنامج خلال الأشهر الثلاثة هو 60 + 180 + 126 = 366 عملية تنزيل.",
+      "answer": 366.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 285
+    },
+    "category": "improved"
+  },
+  {
+    "problem_id": "370aff5f4e472334",
+    "question": "طلبت ماري وجبة دجاج واحدة تكلف 12 دولارًا، و5 عبوات حليب تكلف 3 دولارات لكل منها، و4 تفاحات تكلف 1.50 دولارًا لكل منها، وبعض علب البيتزا. دفعت ماري ما مجموعه 50 دولارًا. كم علبة بيتزا طلبت ماري إذا كانت كل علبة تكلف 8.50 دولارًا؟",
+    "ground_truth": "2",
+    "baseline": {
+      "completion": "<think>\nOkay, let's see. Mary ordered a chicken dish that costs $12. Then she bought 5 bottles of milk, each costing $3. And 4 apples, each $1.50. She paid a total of $50. We need to find out how many pizza boxes she bought, each costing $8.50.\n\nFirst, I should calculate the total cost of the chicken, milk, and apples. Let me add those up. The chicken is $12. The milk is 5 bottles at $3 each, so 5 times 3 is 15. The apples are 4 at $1.50 each, so 4 times 1.50 is 6. Adding those together: 12 + 15 + 6. Let me do that step by step. 12 + 15 is 27, plus 6 is 33. So the total for chicken, milk, and apples is $33.\n\nThen, the total amount she paid was $50. So the cost of the pizza boxes would be the total paid minus the cost of the other items. That's 50 minus 33, which is 17. So the pizza boxes cost $17. Since each pizza box is $8.50, I need to divide 17 by 8.50 to find out how many boxes she bought.\n\nLet me do that division. 17 divided by 8.50. Hmm, 8.50 times 2 is 17, right? Because 8.50 times 2 is 17. So that means she bought 2 pizza boxes. Wait, but let me check again to make sure I didn't make a mistake. The total of the other items is 33, so 50 - 33 is 17. 17 divided by 8.50 is indeed 2. So the answer should be 2.\n</think>\n\nالحسابات:  \n- تكلفة الدجاج: 12 دولار  \n- تكلفة الحليب: 5 × 3 = 15 دولار  \n- تكلفة التفاح: 4 × 1.50 = 6 دولار  \n- إجمالي تكلفة الدجاج والحليب والتفاح: 12 + 15 + 6 = 33 دولار  \n",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. So Mari bought a chicken dish for $12, 5 bottles of milk at $3 each, 4 apples at $1.50 each, and some pizza boxes. She paid a total of $50. I need to find out how many pizza boxes she bought, each costing $8.50.\n\nFirst, I should calculate the total cost of the chicken, milk, and apples. The chicken is $12. The milk is 5 bottles at $3 each, so 5 times 3 is 15. The apples are 4 at $1.50 each, so 4 times 1.50 is 6. Adding those up: 12 + 15 is 27, plus 6 is 33. So the total for those items is $33.\n\nThen, she paid $50 in total. So the pizza boxes must be the remaining amount. 50 minus 33 is 17. Each pizza box is $8.50, so the number of boxes is 17 divided by 8.50. Let me do that division. 17 divided by 8.5. Hmm, 8.5 times 2 is 17, so that's 2 boxes. So the answer should be 2.\n</think>\n\n<answer>2</answer>",
+      "think_text": "Okay, let's see. So Mari bought a chicken dish for $12, 5 bottles of milk at $3 each, 4 apples at $1.50 each, and some pizza boxes. She paid a total of $50. I need to find out how many pizza boxes she bought, each costing $8.50.\n\nFirst, I should calculate the total cost of the chicken, milk, and apples. The chicken is $12. The milk is 5 bottles at $3 each, so 5 times 3 is 15. The apples are 4 at $1.50 each, so 4 times 1.50 is 6. Adding those up: 12 + 15 is 27, plus 6 is 33. So the total for those items is $33.\n\nThen, she paid $50 in total. So the pizza boxes must be the remaining amount. 50 minus 33 is 17. Each pizza box is $8.50, so the number of boxes is 17 divided by 8.50. Let me do that division. 17 divided by 8.5. Hmm, 8.5 times 2 is 17, so that's 2 boxes. So the answer should be 2.",
+      "answer": 2.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 798
+    },
+    "v1_1": {
+      "completion": "<think>\nالجمعة تبلغ 12 + 5*3 + 4*1.50 = 12 + 15 + 6 = 33 دولارًا\nلذا فإن علبة البيتزا تبلغ 50 - 33 = 17 دولارًا\nوبالتالي، طلبت ماري 17/8.50 = 2 علبًا من البيتزا\n</think>\n<answer>2</answer>",
+      "think_text": "الجمعة تبلغ 12 + 5*3 + 4*1.50 = 12 + 15 + 6 = 33 دولارًا\nلذا فإن علبة البيتزا تبلغ 50 - 33 = 17 دولارًا\nوبالتالي، طلبت ماري 17/8.50 = 2 علبًا من البيتزا",
+      "answer": 2.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 152
+    },
+    "category": "improved"
+  },
+  {
+    "problem_id": "d4d318eb3f19f82a",
+    "question": "اشترى جون من ربطات العنق الحمراء ضعف ما اشتراه من ربطات العنق الزرقاء. تكلف ربطات العنق الحمراء 50% أكثر من ربطات العنق الزرقاء. أنفق 200 دولار على ربطات العنق الزرقاء التي تكلف 40 دولارًا لكل منها. كم أنفق على ربطات العنق؟",
+    "ground_truth": "800",
+    "baseline": {
+      "completion": "<think>\nOkay, let's try to solve this problem step by step. So, John bought red necklaces twice as much as blue ones. The cost of red necklaces is 50% more than blue ones. He spent $200 on blue necklaces that cost $40 each. We need to find out how much he spent in total on necklaces.\n\nFirst, let me parse the information given. The key points are:\n\n1. John bought red necklaces twice as much as blue ones. So, if the number of blue necklaces is, say, B, then red ones are 2B.\n2. The cost of red necklaces is 50% more than blue ones. So, if the cost of blue necklaces is C, then red ones are C + 50% of C, which is 1.5C.\n3. He spent $200 on blue necklaces, and each blue necklace costs $40. So, the number of blue necklaces he bought is 200 divided by 40. Let me calculate that: 200 / 40 = 5. So, he bought 5 blue necklaces.\n\nNow, since the red necklaces are twice as much as blue ones in quantity, he bought 2 * 5 = 10 red necklaces. But wait, the cost of each red necklace is 50% more than blue ones. Since each blue necklace is $40, then each red one is 40 + 50% of 40. Let me compute that: 50% of 40 is 20, so 40 + 20 = 60. So, each red necklace costs $60.\n\nNow, the total cost for red necklaces would be the number of red necklaces times the cost per red necklace. That's 10 * 60 = $600.\n\nSo, the total amount spent on both red and blue necklaces is 200 (blue) + 600 (red) = $800.\n\nWait, let me check again. The problem says he spent $200 on blue necklaces, which cost $40 each. So, 200 divided by 40 is indeed 5 blue necklaces. Then red ones are twice that, so 10. Each red is 50% more than blue,",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. So John bought red necklaces twice as much as blue ones. The cost of red necklaces is 50% more than blue ones. He spent $200 on blue ones at $40 each. How much did he spend on necklaces in total?\n\nFirst, I need to figure out how many blue necklaces he bought. The total cost for blue is $200, and each is $40. So, 200 divided by 40 is 5. So he bought 5 blue necklaces.\n\nThen, the red ones are twice as much as blue. Wait, the problem says he bought red necklaces twice as much as blue. So if he bought 5 blue, he bought 10 red? Wait, but the cost of red is 50% more than blue. So each red is 1.5 times the price of a blue one.\n\nSo the cost for red is 50% more, which is 1.5 * 40 = $60 each. So each red necklace costs $60.\n\nThen, the total cost for red is 10 * 60 = $600. So total spent is 200 + 600 = $800.\n\nWait, but the question is asking \"كم أنفق على ربطات العنق؟\" which is \"how much did he spend on necklaces?\" So the answer is $800. Let me check again.\n\nBlue: 5 * 40 = 200. Red: 10 * 60 = 600. Total 800. Yes, that's correct.\n</think>\n\n<answer>800</answer>",
+      "think_text": "Okay, let's see. So John bought red necklaces twice as much as blue ones. The cost of red necklaces is 50% more than blue ones. He spent $200 on blue ones at $40 each. How much did he spend on necklaces in total?\n\nFirst, I need to figure out how many blue necklaces he bought. The total cost for blue is $200, and each is $40. So, 200 divided by 40 is 5. So he bought 5 blue necklaces.\n\nThen, the red ones are twice as much as blue. Wait, the problem says he bought red necklaces twice as much as blue. So if he bought 5 blue, he bought 10 red? Wait, but the cost of red is 50% more than blue. So each red is 1.5 times the price of a blue one.\n\nSo the cost for red is 50% more, which is 1.5 * 40 = $60 each. So each red necklace costs $60.\n\nThen, the total cost for red is 10 * 60 = $600. So total spent is 200 + 600 = $800.\n\nWait, but the question is asking \"كم أنفق على ربطات العنق؟\" which is \"how much did he spend on necklaces?\" So the answer is $800. Let me check again.\n\nBlue: 5 * 40 = 200. Red: 10 * 60 = 600. Total 800. Yes, that's correct.",
+      "answer": 800.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 2.8,
+      "think_chars": 1048
+    },
+    "v1_1": {
+      "completion": "<think>\nاشترى جون 200/40 = 5 ربطات زرقاء.\nاشترى جون 5 * 2 = 10 ربطات حمراء.\nاشترى جون 10 * 1.5 = 15 ربطة حمراء.\nاشترى جون 200 + 15 * 40 = 200 + 600 = 800 دولارًا على ربطات العنق.\n</think>\n<answer>800</answer>",
+      "think_text": "اشترى جون 200/40 = 5 ربطات زرقاء.\nاشترى جون 5 * 2 = 10 ربطات حمراء.\nاشترى جون 10 * 1.5 = 15 ربطة حمراء.\nاشترى جون 200 + 15 * 40 = 200 + 600 = 800 دولارًا على ربطات العنق.",
+      "answer": 800.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 170
+    },
+    "category": "purity_shift"
+  },
+  {
+    "problem_id": "a9a41fbab8ec46e0",
+    "question": "يعيش ريتشارد في مبنى سكني مكون من 15 طابقًا. يحتوي كل طابق على 8 وحدات، ويشغل 3/4 المبنى. ما هو إجمالي عدد الوحدات غير المشغولة في المبنى؟",
+    "ground_truth": "30",
+    "baseline": {
+      "completion": "<think>\nOkay, let's see. So the problem is about Richard living in a building with 15 floors, each floor having 8 units, and he's occupying 3/4 of the building. We need to find the total number of unoccupied units in the building.\n\nFirst, I need to figure out the total number of units in the building. Since there are 15 floors and each floor has 8 units, the total units would be 15 multiplied by 8. Let me calculate that: 15 times 8 is 120. So the total units in the building are 120.\n\nNext, Richard is occupying 3/4 of the building. To find out how many units he's occupying, I need to calculate 3/4 of 120. Let me do that. 3/4 of 120 is (3/4)*120. Well, 120 divided by 4 is 30, and then multiplied by 3 gives 90. So he's occupying 90 units.\n\nNow, to find the unoccupied units, I subtract the occupied units from the total. So 120 minus 90 equals 30. Therefore, the number of unoccupied units is 30.\n\nWait, let me check again. Total units 15 floors * 8 units = 120. Occupied is 3/4 of that, which is 90. 120 - 90 = 30. Yeah, that seems right. So the answer should be 30.\n</think>\n\nالإجابة النهائية: <answer>30</answer>",
+      "think_text": "",
+      "answer": 30.0,
+      "correct": true,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. So the problem is about Richard living in a 15-floor apartment building. Each floor has 8 units, and he's occupying 3/4 of the building. We need to find the total number of units that are not occupied.\n\nFirst, I need to figure out the total number of units in the building. Since there are 15 floors and each floor has 8 units, the total units would be 15 multiplied by 8. Let me calculate that: 15 * 8 = 120 units. So the building has 120 units in total.\n\nNow, Richard is occupying 3/4 of the building. To find out how many units he's occupying, I multiply the total units by 3/4. So 120 * (3/4). Let me do that: 120 divided by 4 is 30, then multiplied by 3 gives 90. So he's occupying 90 units.\n\nTo find the non-occupied units, subtract the occupied ones from the total. So 120 - 90 = 30. Therefore, the total number of non-occupied units is 30.\n\nWait, let me check again. Total units: 15 floors * 8 units = 120. Occupied: 3/4 of 120 is 90. Non-occupied: 120 - 90 = 30. Yep, that seems right. So the answer should be 30.\n</think>\n\n<answer>30</answer>",
+      "think_text": "Okay, let's see. So the problem is about Richard living in a 15-floor apartment building. Each floor has 8 units, and he's occupying 3/4 of the building. We need to find the total number of units that are not occupied.\n\nFirst, I need to figure out the total number of units in the building. Since there are 15 floors and each floor has 8 units, the total units would be 15 multiplied by 8. Let me calculate that: 15 * 8 = 120 units. So the building has 120 units in total.\n\nNow, Richard is occupying 3/4 of the building. To find out how many units he's occupying, I multiply the total units by 3/4. So 120 * (3/4). Let me do that: 120 divided by 4 is 30, then multiplied by 3 gives 90. So he's occupying 90 units.\n\nTo find the non-occupied units, subtract the occupied ones from the total. So 120 - 90 = 30. Therefore, the total number of non-occupied units is 30.\n\nWait, let me check again. Total units: 15 floors * 8 units = 120. Occupied: 3/4 of 120 is 90. Non-occupied: 120 - 90 = 30. Yep, that seems right. So the answer should be 30.",
+      "answer": 30.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 1039
+    },
+    "v1_1": {
+      "completion": "<think>\nيحتوي المبنى على 15 × 8 = 120 وحدة.\nيحتوي المبنى على 120 × 3/4 = 90 وحدة مشغولة.\nلذلك، هناك 120 - 90 = 30 وحدة غير مشغولة.\n</think>\n<answer>30</answer>",
+      "think_text": "يحتوي المبنى على 15 × 8 = 120 وحدة.\nيحتوي المبنى على 120 × 3/4 = 90 وحدة مشغولة.\nلذلك، هناك 120 - 90 = 30 وحدة غير مشغولة.",
+      "answer": 30.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 122
+    },
+    "category": "purity_shift"
+  },
+  {
+    "problem_id": "aa5eb901e1426507",
+    "question": "لدى جان 30 مصاصة. تأكل جان اثنتين من المصاصات. مع المصاصات المتبقية، تريد جان أن تحزم مصاصتين في كيس واحد. كم عدد الأكياس التي يمكن لجان ملؤها؟",
+    "ground_truth": "14",
+    "baseline": {
+      "completion": "<think>\nOkay, let's see. So the problem is about Jean who has 30 capsules. He eats 2 of them. Then he wants to pack 2 capsules in a bag. How many bags can he fill?\n\nFirst, I need to figure out how many capsules are left after he eats 2. Starting with 30, subtract 2. That would be 30 minus 2 equals 28. So there are 28 capsules left.\n\nNow, he wants to pack 2 capsules in each bag. So to find out how many bags he can fill, I need to divide the remaining capsules by 2. So 28 divided by 2 is 14. That means he can fill 14 bags.\n\nWait, but let me check again. If he has 28 capsules and each bag holds 2, then 28 divided by 2 is indeed 14. So the answer should be 14 bags. I don't think I made any mistakes here. The key steps are subtracting the eaten capsules and then dividing by the number per bag. Yep, that seems right.\n</think>\n\nالصيغة:  \nالصيغة العامة لحساب عدد الأكياس:  \nعدد الأكياس = (عدد المصاصات المتبقية) ÷ (عدد المصاصات في كل أكياس)  \n\nالحساب:  \nعدد المصاصات المتبقية = 30 - 2 = 28  \nعدد الأكياس = 28 ÷ 2 = 14  \n\n<answer>14</answer>",
+      "think_text": "",
+      "answer": 14.0,
+      "correct": true,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. So the problem is about Jean having 30 bottles. He eats 2 bottles. Then he wants to pack 2 bottles into a bag. How many bags can he fill?\n\nFirst, I need to figure out how many bottles are left after he eats 2. That would be 30 minus 2, which is 28. Then, he wants to pack 2 bottles into each bag. So 28 divided by 2 is 14. So the answer should be 14 bags. Let me check again. 30 minus 2 is 28. 28 divided by 2 is indeed 14. Yep, that makes sense.\n</think>\n\n<answer>14</answer>",
+      "think_text": "Okay, let's see. So the problem is about Jean having 30 bottles. He eats 2 bottles. Then he wants to pack 2 bottles into a bag. How many bags can he fill?\n\nFirst, I need to figure out how many bottles are left after he eats 2. That would be 30 minus 2, which is 28. Then, he wants to pack 2 bottles into each bag. So 28 divided by 2 is 14. So the answer should be 14 bags. Let me check again. 30 minus 2 is 28. 28 divided by 2 is indeed 14. Yep, that makes sense.",
+      "answer": 14.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 463
+    },
+    "v1_1": {
+      "completion": "<think>\nيأكل جان 2 * 1 = 2 مصاصة.\nلذلك، هناك 30 - 2 = 28 مصاصة متبقية.\nلتحزم 28 مصاصة، يحتاج جان إلى 28 / 2 = 14 كيسًا.\n</think>\n<answer>14</answer>",
+      "think_text": "يأكل جان 2 * 1 = 2 مصاصة.\nلذلك، هناك 30 - 2 = 28 مصاصة متبقية.\nلتحزم 28 مصاصة، يحتاج جان إلى 28 / 2 = 14 كيسًا.",
+      "answer": 14.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 111
+    },
+    "category": "purity_shift"
+  },
+  {
+    "problem_id": "c2aa5cfba0248ff3",
+    "question": "يمكن لجسر خشبي أن يتحمل ما لا يزيد عن 5000 رطل. ستمر شاحنة تسليم محملة بصناديق متطابقة، يبلغ وزن كل منها 15 رطلاً، فوق الجسر. يبلغ الوزن الإجمالي للسائق والشاحنة الفارغة 3755 رطلاً. ما هو الحد الأقصى لعدد الصناديق التي يمكن تحميلها على الشاحنة دون تجاوز حد الوزن المسموح به للجسر؟",
+    "ground_truth": "83",
+    "baseline": {
+      "completion": "<think>\nOkay, let's try to figure out this problem. So, the question is about a wooden bridge that can support up to 5000 pounds. A delivery truck is carrying boxes, and each box weighs 15 pounds. The truck's empty weight plus the driver is 3755 pounds. We need to find the maximum number of boxes the truck can carry without exceeding the bridge's weight limit.\n\nFirst, I need to understand the total weight the bridge can handle. The bridge can take up to 5000 pounds. The truck itself, when empty, plus the driver is 3755 pounds. So, the truck's weight when it's loaded with boxes will be that 3755 pounds plus the weight of the boxes. But wait, the problem says the truck is loaded with boxes, so the total weight would be the truck's empty weight plus driver plus the boxes. But the bridge's limit is 5000 pounds. So, the total weight of the truck plus boxes must not exceed 5000 pounds.\n\nBut wait, the problem says the truck is loaded with boxes. So, the total weight is the truck's weight (including driver) plus the boxes. So, the total weight is 3755 + (number of boxes * 15). And this total must be less than or equal to 5000.\n\nSo, the equation would be:\n\n3755 + 15x ≤ 5000\n\nWhere x is the number of boxes. We need to solve for x.\n\nLet me calculate that. Subtract 3755 from both sides:\n\n15x ≤ 5000 - 3755\n\nCalculating 5000 - 3755. Let's see, 5000 - 3000 is 2000, then subtract 755 more. 2000 - 755 is 1245. So, 15x ≤ 1245.\n\nThen, divide both sides by 15:\n\nx ≤ 1245 / 15\n\nLet me compute that. 15 times 80 is 1200. 1245 - 1200 is 45. 45 divided by 15 is 3. So, total is 80 + ",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. The problem is about a wooden bridge that can handle up to 5000 pounds. A delivery truck is loaded with identical boxes, each weighing 15 pounds. The total weight of the driver and the truck empty is 3755 pounds. We need to find the maximum number of boxes the truck can carry without exceeding the bridge's weight limit.\n\nFirst, I need to figure out the total weight of the truck and the boxes. The truck's empty weight is 3755 pounds. The boxes are each 15 pounds, so if the truck can carry 'n' boxes, the total weight of the boxes is 15n. The total weight of the truck and boxes would then be 3755 + 15n. This total must be less than or equal to 5000 pounds.\n\nSo the equation is 3755 + 15n ≤ 5000. To find n, subtract 3755 from both sides: 15n ≤ 5000 - 3755. Let's calculate the right side: 5000 - 3755 is 1245. So 15n ≤ 1245. Then divide both sides by 15: n ≤ 1245 / 15. Let's do that division. 15 times 83 is 1245, so n is 83. \n\nWait, but the question is asking for the maximum number of boxes. So the answer should be 83. Let me check the math again. 15 times 80 is 1200, 15 times 83 is 1200 + 45 = 1245. Yes, that's correct. So the maximum number is 83 boxes.\n</think>\n\n<answer>83</answer>",
+      "think_text": "Okay, let's see. The problem is about a wooden bridge that can handle up to 5000 pounds. A delivery truck is loaded with identical boxes, each weighing 15 pounds. The total weight of the driver and the truck empty is 3755 pounds. We need to find the maximum number of boxes the truck can carry without exceeding the bridge's weight limit.\n\nFirst, I need to figure out the total weight of the truck and the boxes. The truck's empty weight is 3755 pounds. The boxes are each 15 pounds, so if the truck can carry 'n' boxes, the total weight of the boxes is 15n. The total weight of the truck and boxes would then be 3755 + 15n. This total must be less than or equal to 5000 pounds.\n\nSo the equation is 3755 + 15n ≤ 5000. To find n, subtract 3755 from both sides: 15n ≤ 5000 - 3755. Let's calculate the right side: 5000 - 3755 is 1245. So 15n ≤ 1245. Then divide both sides by 15: n ≤ 1245 / 15. Let's do that division. 15 times 83 is 1245, so n is 83. \n\nWait, but the question is asking for the maximum number of boxes. So the answer should be 83. Let me check the math again. 15 times 80 is 1200, 15 times 83 is 1200 + 45 = 1245. Yes, that's correct. So the maximum number is 83 boxes.",
+      "answer": 83.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 1183
+    },
+    "v1_1": {
+      "completion": "<think>\nيبلغ وزن الشاحنة والسائق 3755 رطلاً، لذا يبلغ وزن الصناديق المتبقية 5000 رطل - 3755 رطلاً = 1245 رطلاً.\nيبلغ وزن كل صندوق 15 رطلاً، لذا يبلغ عدد الصناديق 1245 رطلاً ÷ 15 رطلاً = 83 صندوق.\n</think>\n<answer>83</answer>",
+      "think_text": "يبلغ وزن الشاحنة والسائق 3755 رطلاً، لذا يبلغ وزن الصناديق المتبقية 5000 رطل - 3755 رطلاً = 1245 رطلاً.\nيبلغ وزن كل صندوق 15 رطلاً، لذا يبلغ عدد الصناديق 1245 رطلاً ÷ 15 رطلاً = 83 صندوق.",
+      "answer": 83.0,
+      "correct": true,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 187
+    },
+    "category": "purity_shift"
+  },
+  {
+    "problem_id": "351fd6f44e524ab4",
+    "question": "قرر جوش تجربة مضاربة في العقارات. فقد اشترى منزلاً بمبلغ 80,000 دولار ثم أنفق 50,000 دولار على الإصلاحات. رفع هذا من قيمة المنزل بنسبة 150%. كم كانت أرباحه؟",
+    "ground_truth": "70000",
+    "baseline": {
+      "completion": "<think>\nOkay, let's see. So, Josh bought a house for $80,000 and spent $50,000 on renovations. Then the value of the house increased by 150%. I need to find his profit.\n\nFirst, I should figure out the new value of the house after the renovations. The original price was $80,000. If the value increases by 150%, that means he gets 150% of the original value added to it. So, 150% of 80,000 is... let me calculate that. 150% is the same as 1.5 times. So 80,000 multiplied by 1.5. Let me do that: 80,000 * 1.5 = 120,000. So the new value is $120,000.\n\nNow, the cost price was $80,000, and he spent $50,000 on renovations. Wait, but the problem says he spent $50,000 on renovations, which is part of the cost. So the total cost to him is the original price plus the renovation cost? Or is the renovation cost considered part of the cost price?\n\nHmm, in business terms, when you buy an asset and spend money on renovations, that's part of the cost. So the total cost is $80,000 + $50,000 = $130,000. But the value after renovation is $120,000. So the profit would be the selling price minus the total cost. Wait, but is the selling price the new value of the house?\n\nWait, the problem says he \"raised the value of the house by 150%\". So the new value is $120,000. But he had already spent $50,000 on renovations. So the profit is the new value minus the original cost minus the renovation cost? Or is the renovation cost part of the cost?\n\nWait, maybe I need to think of it as: the cost price is $80,000, and he spent $50,000 on renovations, so total cost is $130,000. Then the selling price is $120,0",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. So the problem is about Josh buying a house for $80,000, then spending $50,000 on renovations, which increased the house's value by 150%. We need to find his profit.\n\nFirst, I need to figure out the new value of the house after the renovations. The original price was $80,000. He spent $50,000 on renovations. So the total cost is $80,000 + $50,000 = $130,000. But wait, the problem says the value increased by 150%. So the new value is the original price plus 150% of the original price. That would be 80,000 * 1.5 = 120,000. So the house is now worth $120,000.\n\nThen, his profit is the new value minus the original cost. The original cost was $80,000, and the new value is $120,000. So 120,000 - 80,000 = $40,000. But wait, he spent $50,000 on renovations. So is that subtracted from the profit? Or is the $50,000 part of the cost?\n\nHmm, the problem says he spent $50,000 on renovations. So the total cost is $80,000 + $50,000 = $130,000. But the value increased by 150%, so the new value is $120,000. So the profit is $120,000 - $130,000 = -$10,000. That would mean he lost money, but maybe the question is considering the renovation cost as part of the cost, so the profit is $40,000? Wait, I need to clarify.\n\nWait, the profit is the total revenue minus total cost. The revenue is the new value of the house, which is $120,000. The total cost is the original purchase price plus the renovation cost, which is $80,000 + $50,000 =",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_1": {
+      "completion": "<think>\nأولاً، اشترى جوش منزلاً بـ 80,000 دولار، ثم أضاف 50,000 دولار على الإصلاحات، مما جعل قيمة المنزل 80,000 + 50,000 = 130,000 دولار.\nثم رفع هذا منزلاً بنسبة 150%، مما يعني أن قيمة المنزل أصبحت 130,000 * 1.5 = 195,000 دولار.\nوبالتالي، كانت أرباحه 195,000 - 80,000 = 115,000 دولار.\n</think>\n<answer>115000</answer>",
+      "think_text": "أولاً، اشترى جوش منزلاً بـ 80,000 دولار، ثم أضاف 50,000 دولار على الإصلاحات، مما جعل قيمة المنزل 80,000 + 50,000 = 130,000 دولار.\nثم رفع هذا منزلاً بنسبة 150%، مما يعني أن قيمة المنزل أصبحت 130,000 * 1.5 = 195,000 دولار.\nوبالتالي، كانت أرباحه 195,000 - 80,000 = 115,000 دولار.",
+      "answer": 115000.0,
+      "correct": false,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 276
+    },
+    "category": "failure"
+  },
+  {
+    "problem_id": "70b600b38c689d10",
+    "question": "كل يوم، تُطعم وندي كل دجاجة من دجاجاتها ثلاث أكواب من العلف المختلط الذي يحتوي على البذور ويرقات الدقيق والخضروات للمساعدة في الحفاظ على صحتهم. تقدم الدجاجات وجباتهم في ثلاث وجبات منفصلة. في الصباح، تعطي قطيعها من الدجاج 15 كوبًا من العلف. في فترة ما بعد الظهر، تعطي دجاجاتها 25 كوبًا أخرى من العلف. كم عدد أكواب العلف التي تحتاجها لتقديمها لدجاجاتها في الوجبة الأخيرة من اليوم إذا كان حجم قطيع وندي 20 دجاجة؟",
+    "ground_truth": "20",
+    "baseline": {
+      "completion": "<think>\nOkay, let's try to figure out this problem. So, the question is about how many cups of feed the ducks need to provide in the last meal of the day. Let me break it down step by step.\n\nFirst, the problem says that each day, each duck eats three cups of mixed feed containing seeds, wheat, and vegetables to keep their health. The ducks are fed in three separate meals. In the morning, the whole flock gets 15 cups of feed. Then, in the afternoon, they get another 25 cups. The question is asking for the number of cups needed in the last meal of the day, given that there are 20 ducks in the flock.\n\nWait, let me make sure I understand. Each duck eats 3 cups per day, but they are divided into three meals. The total feed given in the morning is 15 cups, and in the afternoon is 25 cups. So, the last meal would be the third one. But the problem is asking for the amount needed in the last meal. But wait, the problem says that the ducks are fed in three separate meals. So, the total feed for the day would be the sum of the morning, afternoon, and evening meals. But the question is specifically about the last meal, which is the evening meal.\n\nBut wait, the problem states that each duck eats three cups per day, but the total feed given in the morning is 15 cups, and in the afternoon is 25 cups. So, the total feed for the day would be 15 + 25 + x, where x is the evening meal. But the problem says that each duck eats three cups per day. So, for 20 ducks, the total feed per day would be 20 ducks * 3 cups = 60 cups. Therefore, 15 + 25 + x = 60. Solving for x, x = 60 - 15 -25 = 20. So, the last meal would be 20 cups. But wait, the problem says that the ducks are fed in three meals: morning, afternoon, and evening. But the problem gives the morning and afternoon amounts, and asks for the evening. So, the answer would be 20 cups. But let me check again.\n\nWait, the problem says that each duck eats three cups per day, but the total feed given in the morning is 15 cups.",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_0": {
+      "completion": "<think>\nOkay, let's see. The problem is about calculating the number of cups of feed given to the chickens in the last meal of the day. So, the chickens get their feed divided into three meals. In the morning, they get 15 cups, and in the afternoon, another 25 cups. The question is asking for the amount given in the last meal, which would be the third meal. \n\nWait, the problem says the chickens are given their meals in three separate meals. The first meal is in the morning with 15 cups, then the afternoon has 25 cups. So the last meal would be the third one, which is the evening meal. But the question is asking for the number of cups needed for the last meal. \n\nBut wait, the problem states that the chickens are given their meals in three separate meals. So the first meal is 15 cups, the second is 25 cups, and the third is the last meal. The total feed given in the morning and afternoon is 15 + 25 = 40 cups. But the question is about the last meal, which would be the third one. However, the problem might be implying that the total feed given in the morning and afternoon is 40 cups, and the last meal is the third one. But the problem says \"تقديمها لدجاجاتها في الوجبة الأخيرة من اليوم\" which translates to \"the last meal of the day.\" \n\nWait, but the problem says that the chickens are given their meals in three separate meals. The first is morning (15 cups), the second is afternoon (25 cups), and the third is the last meal. So the last meal would be the third one. But the problem is asking for the number of cups needed for the last meal. So the answer would be the third meal, which is the last one. But the problem doesn't specify the total feed given in the day, just the morning and afternoon. So the total feed given in the day is 15 + 25 + x, where x is the last meal. But the problem is asking for x. However, the problem might be implying that the total feed given in the day is the same as the total feed given in the morning and afternoon, but that's not stated. \n\nWait, the problem says that each chicken gets 3 cups of feed per day, but the total given in the morning and afternoon is 15 + ",
+      "think_text": "",
+      "answer": null,
+      "correct": false,
+      "format_valid": false,
+      "arabic_purity_pct": 0.0,
+      "think_chars": 0
+    },
+    "v1_1": {
+      "completion": "<think>\nيقدم قطيع وندي 15 + 25 = 40 كوبًا من العلف في اليوم.\nلذا، فإن 40/20 = 2 كوبًا من العلف يُقدم لكل دجاجة في الوجبة الأخيرة من اليوم.\n</think>\n<answer>2</answer>",
+      "think_text": "يقدم قطيع وندي 15 + 25 = 40 كوبًا من العلف في اليوم.\nلذا، فإن 40/20 = 2 كوبًا من العلف يُقدم لكل دجاجة في الوجبة الأخيرة من اليوم.",
+      "answer": 2.0,
+      "correct": false,
+      "format_valid": true,
+      "arabic_purity_pct": 100.0,
+      "think_chars": 130
+    },
+    "category": "failure"
+  }
+]

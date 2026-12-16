@@ -4,8 +4,16 @@
 [![Latest stable release](https://img.shields.io/github/v/release/tahadeab-ai/ara-reason-grpo?style=flat-square)](https://github.com/tahadeab-ai/ara-reason-grpo/releases/latest)
 [![CPU checks and evaluation smoke tests](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml)
 
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=flat-square)](pyproject.toml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white&style=flat-square)](requirements-kaggle.txt)
+[![Unsloth](https://img.shields.io/badge/Unsloth-Fast%20QLoRA-00A67E?style=flat-square)](requirements-kaggle.txt)
+[![TRL](https://img.shields.io/badge/TRL-GRPO%20%2F%20SFT-FF6F00?style=flat-square)](requirements-kaggle.txt)
+[![4-bit QLoRA](https://img.shields.io/badge/4--bit-QLoRA-6B46C1?style=flat-square)](configs/grpo_t4_v1_1.yaml)
+[![llama.cpp](https://img.shields.io/badge/llama.cpp-GGUF%20Q4__K__M%20%2F%20Q8__0-2C5282?style=flat-square)](src/export_gguf.py)
+[![Ollama](https://img.shields.io/badge/Ollama-Modelfile-000000?style=flat-square)](Modelfile)
+[![Kaggle T4](https://img.shields.io/badge/Kaggle-T4%20%2F%20T4x2-20BEFF?logo=kaggle&logoColor=white&style=flat-square)](scripts/run_kaggle_job.sh)
+
 [![Transformers dependency](https://img.shields.io/badge/Transformers-374D76?style=flat-square&logo=huggingface)](https://huggingface.co/docs/transformers/)
-[![Supervised fine-tuning and GRPO training pipeline](https://img.shields.io/badge/Training-SFT%20%2B%20GRPO-4C5B77?style=flat-square)](src/train_grpo.py)
 [![Hugging Face model](https://img.shields.io/badge/Hugging%20Face-Model-FFCA28?style=flat-square&logo=huggingface&logoColor=212529)](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 
 Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `unsloth/Qwen3-1.7B`, engineered for Kaggle T4 (16GB VRAM) GPUs and licensed under **Apache 2.0**.
@@ -27,6 +35,17 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
   - [configs/grpo_t4_full.yaml](configs/grpo_t4_full.yaml) — `v1.0.0` 1000-step GRPO-only run.
   - [configs/grpo_t4_v1_1.yaml](configs/grpo_t4_v1_1.yaml) — `v1.1.0` 800-step language-gated GRPO initialized from `runs/sft_coldstart_v1_1/adapter/`.
 
+## Tech Stack & Engineering Highlights
+
+| Component | Stack / Mechanism | Purpose |
+| --- | --- | --- |
+| **RLVR Policy Optimization** | `TRL` (`GRPOTrainer`), Language-Gated Rewards | Deterministic math correctness + Arabic `<think>` purity |
+| **Arabic CoT Warmup** | `src/sft_coldstart.py` (`SFTTrainer`, 400 examples) | Shifts `<think>` prior from English to Modern Standard Arabic |
+| **Memory-Efficient Training** | `Unsloth` + 4-bit QLoRA + `paged_adamw_8bit` | Fits 6-generation GRPO rollouts within 16 GB Kaggle T4 VRAM |
+| **Edge Quantization** | `llama.cpp` (`Q4_K_M` 1.11 GB, `Q8_0` 1.83 GB) + `Modelfile` | Offline CPU, Ollama, and Android inference |
+| **Evaluation Rigor** | SHA-256 leakage checks + 1,000-sample Bootstrap CI | Zero train/test overlap across all 1,306 `main_test` problems |
+| **Reliability & CI** | `WallClockGuard`, 3-layer HF/Kaggle sync, GitHub Actions CI | Zero-loss resume across 12h sessions + `ruff` & `pytest` gates |
+
 ## 3-Way Ablation Results (`IFM/Arabic-gsm8k_verified`, N = 1,306)
 
 *(English and CJK leakage rates are computed strictly inside extracted `<think>` text, excluding XML tags.)*
@@ -46,11 +65,18 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
 
 ## Public Release Links
 
-- **Live Gradio Demo**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
+- **Hugging Face Showcase Space** (access may require sign-in): [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
 - **Hugging Face Model**: [tahadhiab/ara-reason-qwen3-1.7b-grpo](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 - **GGUF (`Q4_K_M`)**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf`
 - **GGUF (`Q8_0`)**: `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf`
 - **Ollama Modelfile**: [Modelfile](Modelfile)
+
+## Why It Matters & When to Use Which Version
+
+- **Offline Edge & Android Readiness**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` runs fully offline on consumer CPUs and Android devices (Termux + `llama.cpp` or Ollama) in **~1.11 GB RAM**.
+- **1.7B Language–Reasoning Trade-off**:
+  - **Choose `v1.1.0`** (`SFT+Arabic-GRPO`, current default) when you need **pure Modern Standard Arabic `<think>` reasoning** (`98.61%` Arabic purity, `98.85%` format compliance, `0.92%` English leakage).
+  - **Choose `v1.0.0`** (`GRPO-Only`, archived on HF tag/JSONLs) when you prioritize **maximum answer accuracy** (`53.06%`) and don't mind English `<think>` chains.
 
 ## Local & Android Usage (One-Line Quickstart)
 
@@ -60,7 +86,17 @@ ollama create ara-reason -f Modelfile && ollama run ara-reason "اشترى أح�
 
 # llama.cpp (Desktop or Android Termux)
 llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M -p "<|im_start|>system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين <think>...</think>، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين <answer>...</answer> دون أي نص إضافي بعدهما.<|im_end|>\n<|im_start|>user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟<|im_end|>\n<|im_start|>assistant\n"
+
+# Local Gradio Interactive Demo (CPU)
+pip install -r space/requirements.txt && python space/app.py
+
+# Reproduce Unit Tests & Linting
+ruff check . && pytest -v
 ```
+
+### Native Android App Integration (`SilentExec`)
+
+`ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (`1.11 GB`) integrates directly into **[SilentExec](https://github.com/tahadeab-ai/silent-exec)**'s on-device `llama.cpp` catalog with collapsible Arabic `<think>` cards via `ThinkStreamParser` for **100% offline Android inference**.
 
 ## License
 

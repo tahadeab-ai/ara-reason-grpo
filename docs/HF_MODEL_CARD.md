@@ -64,7 +64,7 @@ Arabic mathematical reasoning model fine-tuned from `unsloth/Qwen3-1.7B` using *
 
 ## Available Artifacts
 
-- **Live Demo Space**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
+- **Live Interactive Showcase Space**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
 - **LoRA Adapter & Merged Weights**: `tahadhiab/ara-reason-qwen3-1.7b-grpo`
 - **GGUF Quantizations**:
   - `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (recommended for CPU/edge/Android)
@@ -72,7 +72,12 @@ Arabic mathematical reasoning model fine-tuned from `unsloth/Qwen3-1.7B` using *
 - **Ollama Modelfile**: `Modelfile`
 - **Evaluation Provenance**: `eval_results/eval_baseline.jsonl`, `eval_results/eval_grpo_v1_0.jsonl`, `eval_results/eval_grpo_v1_1.jsonl`, `eval_results/eval_manifest.json`
 
-## Quickstart (Ollama / llama.cpp / Android Termux)
+## Why It Matters & When to Use Which Version
+
+- **Offline Edge & Android Readiness**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` runs fully offline on consumer CPUs and Android devices in **~1.11 GB RAM**.
+- **1.7B Language–Reasoning Trade-off**: Use **`v1.0.0`** for maximum answer accuracy (`53.06%`, long English `<think>`), or **`v1.1.0`** for pure Modern Standard Arabic `<think>` (`98.61%` Arabic purity, `98.85%` format compliance, `0.92%` English leakage).
+
+## Quickstart (Ollama / llama.cpp / Local Gradio)
 
 ```bash
 # 1. One-line Ollama setup (using included Modelfile + Q4_K_M GGUF)
@@ -80,7 +85,15 @@ ollama create ara-reason -f Modelfile && ollama run ara-reason "اشترى أح�
 
 # 2. One-line llama.cpp (Desktop or Android Termux)
 llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M -p "<|im_start|>system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين <think>...</think>، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين <answer>...</answer> دون أي نص إضافي بعدهما.<|im_end|>\n<|im_start|>user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟<|im_end|>\n<|im_start|>assistant\n"
+
+# 3. Local Gradio UI & Test Suite Reproduction
+pip install -r space/requirements.txt && python space/app.py
+pytest -v
 ```
+
+### Native Android App Integration (`SilentExec`)
+
+`ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` (`1.11 GB`) integrates directly into **[SilentExec](https://github.com/tahadeab-ai/silent-exec)**'s on-device `llama.cpp` catalog with collapsible Arabic `<think>` cards via `ThinkStreamParser` for **100% offline Android inference**.
 
 ## Qualitative Examples (8 Improvements + 2 Failure Cases)
 
