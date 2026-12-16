@@ -1,19 +1,20 @@
 # ara-reason-grpo
 
-[![CI](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml/badge.svg)](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/tahadeab-ai/ara-reason-grpo?label=Release&color=blue)](https://github.com/tahadeab-ai/ara-reason-grpo/releases/tag/v1.1.0)
-[![Hugging Face Space](https://img.shields.io/badge/🤗%20Hugging%20Face-Live%20Showcase%20Space-blue)](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
-[![Hugging Face Model](https://img.shields.io/badge/🤗%20Hugging%20Face-Model%20Weights-yellow)](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
-[![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
+[![Source license: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-315D91?style=flat-square)](LICENSE)
+[![Latest stable release](https://img.shields.io/github/v/release/tahadeab-ai/ara-reason-grpo?style=flat-square)](https://github.com/tahadeab-ai/ara-reason-grpo/releases/latest)
+[![CPU checks and evaluation smoke tests](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tahadeab-ai/ara-reason-grpo/actions/workflows/ci.yml)
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](requirements-kaggle.txt)
-[![Unsloth](https://img.shields.io/badge/Unsloth-Fast%20QLoRA-00A67E)](requirements-kaggle.txt)
-[![TRL](https://img.shields.io/badge/TRL-GRPO%20%2F%20SFT-FF6F00)](requirements-kaggle.txt)
-[![4-bit QLoRA](https://img.shields.io/badge/4--bit-QLoRA-6B46C1)](configs/grpo_t4_v1_1.yaml)
-[![llama.cpp](https://img.shields.io/badge/llama.cpp-GGUF%20Q4__K__M%20%2F%20Q8__0-2C5282)](src/export_gguf.py)
-[![Ollama](https://img.shields.io/badge/Ollama-Modelfile-000000)](Modelfile)
-[![Kaggle T4](https://img.shields.io/badge/Kaggle-T4%20%2F%20T4x2-20BEFF?logo=kaggle&logoColor=white)](scripts/run_kaggle_job.sh)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=flat-square)](pyproject.toml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white&style=flat-square)](requirements-kaggle.txt)
+[![Unsloth](https://img.shields.io/badge/Unsloth-Fast%20QLoRA-00A67E?style=flat-square)](requirements-kaggle.txt)
+[![TRL](https://img.shields.io/badge/TRL-GRPO%20%2F%20SFT-FF6F00?style=flat-square)](requirements-kaggle.txt)
+[![4-bit QLoRA](https://img.shields.io/badge/4--bit-QLoRA-6B46C1?style=flat-square)](configs/grpo_t4_v1_1.yaml)
+[![llama.cpp](https://img.shields.io/badge/llama.cpp-GGUF%20Q4__K__M%20%2F%20Q8__0-2C5282?style=flat-square)](src/export_gguf.py)
+[![Ollama](https://img.shields.io/badge/Ollama-Modelfile-000000?style=flat-square)](Modelfile)
+[![Kaggle T4](https://img.shields.io/badge/Kaggle-T4%20%2F%20T4x2-20BEFF?logo=kaggle&logoColor=white&style=flat-square)](scripts/run_kaggle_job.sh)
+
+[![Transformers dependency](https://img.shields.io/badge/Transformers-374D76?style=flat-square&logo=huggingface)](https://huggingface.co/docs/transformers/)
+[![Hugging Face model](https://img.shields.io/badge/Hugging%20Face-Model-FFCA28?style=flat-square&logo=huggingface&logoColor=212529)](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 
 Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `unsloth/Qwen3-1.7B`, engineered for Kaggle T4 (16GB VRAM) GPUs and licensed under **Apache 2.0**.
 
@@ -64,7 +65,7 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
 
 ## Public Release Links
 
-- **Live Interactive Showcase Space**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
+- **Hugging Face Showcase Space** (access may require sign-in): [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
 - **Hugging Face Model**: [tahadhiab/ara-reason-qwen3-1.7b-grpo](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 - **GGUF (`Q4_K_M`)**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf`
 - **GGUF (`Q8_0`)**: `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf`
