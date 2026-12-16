@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import shutil
 import subprocess
@@ -196,16 +197,39 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
                     repo_type="model",
                 )
 
-        from unsloth import FastLanguageModel
+        import torch
 
-        model, tokenizer = FastLanguageModel.from_pretrained(
-            model_name=str(adapter_dir),
-            max_seq_length=args.max_seq_length,
-            dtype=None,
-            load_in_4bit=True,
-        )
-        logger.info("Saving merged 16-bit weights to %s...", merged_dir)
-        model.save_pretrained_merged(str(merged_dir), tokenizer, save_method="merged_16bit")
+        if torch.cuda.is_available():
+            from unsloth import FastLanguageModel
+
+            model, tokenizer = FastLanguageModel.from_pretrained(
+                model_name=str(adapter_dir),
+                max_seq_length=args.max_seq_length,
+                dtype=None,
+                load_in_4bit=True,
+            )
+            logger.info("Saving merged 16-bit weights to %s...", merged_dir)
+            model.save_pretrained_merged(str(merged_dir), tokenizer, save_method="merged_16bit")
+        else:
+            from peft import PeftModel
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+
+            cfg_data = json.loads((adapter_dir / "adapter_config.json").read_text(encoding="utf-8"))
+            base_id = str(cfg_data.get("base_model_name_or_path", "unsloth/Qwen3-1.7B"))
+            if base_id.endswith("-unsloth-bnb-4bit"):
+                base_id = base_id[: -len("-unsloth-bnb-4bit")]
+            logger.info("CPU merge fallback: loading %s in float16...", base_id)
+            tokenizer = AutoTokenizer.from_pretrained(str(adapter_dir))
+            base_model = AutoModelForCausalLM.from_pretrained(
+                base_id,
+                torch_dtype=torch.float16,
+                low_cpu_mem_usage=True,
+            )
+            peft_model = PeftModel.from_pretrained(base_model, str(adapter_dir))
+            merged_model = peft_model.merge_and_unload()
+            merged_model.save_pretrained(str(merged_dir), safe_serialization=True)
+            tokenizer.save_pretrained(str(merged_dir))
+
         api.upload_folder(
             folder_path=str(merged_dir),
             repo_id=args.public_repo,

@@ -22,10 +22,10 @@ trap upload_log EXIT
   echo "=== Installing Kaggle dependencies ==="
   python -m pip install --no-cache-dir -r requirements-kaggle.txt
   python -m pip install --no-cache-dir gguf protobuf sentencepiece
-  python -c "import torch, unsloth, trl, transformers, bitsandbytes, peft, gguf; print('OK:', torch.__version__, trl.__version__)"
+  python -c "import torch, trl, transformers, peft, gguf; print('OK:', torch.__version__, trl.__version__)"
 
   echo "=== Step 5: Export v1.1.0 Merged + Adapter + GGUF (Q4_K_M & Q8_0) ==="
-  CUDA_VISIBLE_DEVICES=0 python -m src.export_gguf \
+  python -m src.export_gguf \
     --checkpoint-repo tahadhiab/ara-reason-grpo-checkpoints \
     --public-repo tahadhiab/ara-reason-qwen3-1.7b-grpo \
     --checkpoint-subdir latest_checkpoint_v1_1 \
