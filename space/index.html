@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ara-Reason Qwen3-1.7B (v1.1.0) — Arabic Mathematical Reasoning</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --blue: #38bdf8;
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.14);
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    header {
+      background: linear-gradient(135deg, #064e3b 0%, #1e293b 65%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.9rem; }
+    .subtitle { color: #cbd5e1; margin: 0 0 16px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.85rem; color: var(--muted); }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; color: var(--green); margin: 4px 0; }
+    .kpi-delta { font-size: 0.82rem; color: #cbd5e1; }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+    h2 { margin: 0 0 14px; font-size: 1.25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .charts img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .btn.active { background: var(--green); color: #052e16; border-color: var(--green); }
+    .ex-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .ex-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .rtl-box {
+      direction: rtl;
+      text-align: right;
+      font-size: 1.02rem;
+      line-height: 1.8;
+    }
+    .question-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .side-col {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .side-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: var(--green-bg); color: var(--green); }
+    .badge-err { background: var(--red-bg); color: var(--red); }
+    .ans-badge {
+      display: inline-block;
+      margin: 6px 0;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    details { margin-top: 8px; }
+    summary {
+      cursor: pointer;
+      color: var(--blue);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .think-content {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .cmd-block {
+      position: relative;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 76px 12px 14px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🧮 Ara-Reason Qwen3-1.7B (<code>v1.1.0</code>)</h1>
+      <p class="subtitle">
+        True Arabic <code>&lt;think&gt;</code> Mathematical Reasoning via SFT Cold-Start + Language-Gated GRPO on
+        <code>IFM/Arabic-gsm8k_verified</code> (N = 1,306, Apache-2.0).
+      </p>
+      <div class="pill-row">
+        <a class="pill" href="https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo" target="_blank">🤗 HF Model &amp; GGUF (1.11 GB)</a>
+        <a class="pill" href="https://github.com/tahadeab-ai/ara-reason-grpo" target="_blank">💻 GitHub Repository</a>
+        <a class="pill" href="https://github.com/tahadeab-ai/ara-reason-grpo/releases/tag/v1.1.0" target="_blank">🏷️ Release v1.1.0</a>
+        <span class="pill">⚖️ Apache License 2.0</span>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Arabic Purity (&lt;think&gt;)</div>
+        <div class="kpi-value">98.61%</div>
+        <div class="kpi-delta">+98.42 pp vs Baseline (0.19%)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Format Compliance</div>
+        <div class="kpi-value">98.85%</div>
+        <div class="kpi-delta">+78.94 pp vs Baseline (19.91%)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">English Leakage (&lt;think&gt;)</div>
+        <div class="kpi-value">0.92%</div>
+        <div class="kpi-delta">-69.37 pp vs GRPO-Only v1.0.0 (70.29%)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Q4_K_M GGUF Footprint</div>
+        <div class="kpi-value">1.11 GB</div>
+        <div class="kpi-delta">Offline CPU / Android Termux ready</div>
+      </div>
+    </div>
+
+    <section class="section">
+      <h2>3-Way Ablation Summary (<code>IFM/Arabic-gsm8k_verified</code>, N = 1,306)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Baseline (<code>v0.2.0</code>)</th>
+            <th>GRPO-Only (<code>v1.0.0</code>)</th>
+            <th>SFT+Arabic-GRPO (<code>v1.1.0</code>)</th>
+            <th>Delta (<code>v1.1</code> vs <code>v0.2</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Accuracy (95% CI)</strong></td>
+            <td>37.83% [35.07%, 40.51%]</td>
+            <td>53.06% [50.54%, 55.59%]</td>
+            <td><strong>38.97%</strong> [36.22%, 41.65%]</td>
+            <td><strong>+1.15 pp</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Format Compliance</strong></td>
+            <td>19.91%</td>
+            <td>70.29%</td>
+            <td><strong>98.85%</strong></td>
+            <td><strong>+78.94 pp</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Arabic Purity (&lt;think&gt;)</strong></td>
+            <td>0.19%</td>
+            <td>0.94%</td>
+            <td><strong>98.61%</strong></td>
+            <td><strong>+98.42 pp</strong></td>
+          </tr>
+          <tr>
+            <td><strong>English Leakage (&lt;think&gt;)</strong></td>
+            <td>19.91%</td>
+            <td>70.29%</td>
+            <td><strong>0.92%</strong></td>
+            <td><strong>-18.99 pp</strong></td>
+          </tr>
+          <tr>
+            <td><strong>CJK Leakage (&lt;think&gt;)</strong></td>
+            <td>0.00%</td>
+            <td>0.00%</td>
+            <td><strong>0.08%</strong></td>
+            <td><strong>+0.08 pp</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Mean &lt;think&gt; Length</strong></td>
+            <td>231.5 chars</td>
+            <td>637.0 chars</td>
+            <td><strong>199.4 chars</strong></td>
+            <td><strong>-32.1 chars</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="charts">
+        <img src="https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/main/docs/assets/reward_curves_v1_1.png" alt="v1.1.0 GRPO Training Reward Curves" />
+        <img src="https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/main/docs/assets/ablation_3way.png" alt="3-Way Ablation Comparison" />
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Interactive 3-Way Example Switcher (10 Real <code>main_test</code> Problems)</h2>
+      <div class="filter-bar">
+        <button class="btn active" data-filter="all">All (10)</button>
+        <button class="btn" data-filter="improved">Improved vs Baseline (4)</button>
+        <button class="btn" data-filter="purity_shift">Arabic Purity Shift (4)</button>
+        <button class="btn" data-filter="failure">Failure Cases (2)</button>
+      </div>
+      <div id="examples-root">Loading archived evaluation examples...</div>
+    </section>
+
+    <section class="section">
+      <h2>Run Locally (Ollama, llama.cpp, or Local Gradio)</h2>
+      <p style="color: var(--muted); margin-top: 0;">
+        Use <code>v1.1.0</code> for pure Modern Standard Arabic <code>&lt;think&gt;</code> reasoning (98.61% purity) or <code>v1.0.0</code> for maximum accuracy (53.06%, English <code>&lt;think&gt;</code>).
+      </p>
+      <div class="cmd-block">
+        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+        <code>ollama create ara-reason -f Modelfile &amp;&amp; ollama run ara-reason "اشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟"</code>
+      </div>
+      <div class="cmd-block">
+        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+        <code>llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M -p "&lt;|im_start|&gt;system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين &lt;think&gt;...&lt;/think&gt;، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين &lt;answer&gt;...&lt;/answer&gt; دون أي نص إضافي بعدهما.&lt;|im_end|&gt;\n&lt;|im_start|&gt;user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟&lt;|im_end|&gt;\n&lt;|im_start|&gt;assistant\n"</code>
+      </div>
+      <div class="cmd-block">
+        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+        <code>pip install -r space/requirements.txt &amp;&amp; python space/app.py</code>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let allExamples = [];
+    const esc = (s) => String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    function renderSide(title, data, openDefault) {
+      const ok = data.correct;
+      const badge = ok
+        ? '<span class="badge badge-ok">✓ Correct</span>'
+        : '<span class="badge badge-err">✗ Wrong</span>';
+      const thinkBody = data.think_text || data.completion;
+      const isArabic = data.arabic_purity_pct >= 50;
+      return `
+        <div class="side-col">
+          <div class="side-head"><span>${title}</span>${badge}</div>
+          <div class="ans-badge">&lt;answer&gt;: ${esc(data.answer ?? "—")}</div>
+          <div style="font-size:0.78rem;color:var(--muted);">
+            Arabic Purity: <strong>${data.arabic_purity_pct}%</strong> | &lt;think&gt;: ${data.think_chars} chars
+          </div>
+          <details ${openDefault ? "open" : ""}>
+            <summary>Show &lt;think&gt; reasoning</summary>
+            <div class="think-content ${isArabic ? "rtl-box" : ""}">${esc(thinkBody)}</div>
+          </details>
+        </div>`;
+    }
+
+    function renderExamples(filter) {
+      const root = document.getElementById("examples-root");
+      const items = filter === "all" ? allExamples : allExamples.filter((e) => e.category === filter);
+      root.innerHTML = items.map((ex, i) => `
+        <div class="ex-card">
+          <div class="ex-meta">
+            <span><strong>#${i + 1}</strong> · ID: <code>${esc(ex.problem_id)}</code> · Category: <code>${esc(ex.category)}</code></span>
+            <span>Ground Truth: <strong>${esc(ex.ground_truth)}</strong></span>
+          </div>
+          <div class="question-box rtl-box">${esc(ex.question)}</div>
+          <div class="compare-grid">
+            ${renderSide("Baseline (v0.2.0)", ex.baseline, false)}
+            ${renderSide("GRPO-Only (v1.0.0)", ex.v1_0, false)}
+            ${renderSide("SFT+Arabic-GRPO (v1.1.0)", ex.v1_1, true)}
+          </div>
+        </div>`).join("");
+    }
+
+    document.querySelectorAll(".btn[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn[data-filter]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderExamples(btn.dataset.filter);
+      });
+    });
+
+    function copyCmd(btn) {
+      const code = btn.parentElement.querySelector("code").innerText;
+      navigator.clipboard.writeText(code);
+      btn.innerText = "Copied!";
+      setTimeout(() => (btn.innerText = "Copy"), 1500);
+    }
+
+    fetch("examples.json")
+      .then((r) => r.json())
+      .then((data) => {
+        allExamples = data;
+        renderExamples("all");
+      })
+      .catch((err) => {
+        document.getElementById("examples-root").innerText = "Failed to load examples.json: " + err;
+      });
+  </script>
+</body>
+</html>

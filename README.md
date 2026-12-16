@@ -42,11 +42,18 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
 
 ## Public Release Links
 
-- **Live Gradio Demo**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
+- **Live Interactive Showcase Space**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
 - **Hugging Face Model**: [tahadhiab/ara-reason-qwen3-1.7b-grpo](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 - **GGUF (`Q4_K_M`)**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf`
 - **GGUF (`Q8_0`)**: `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf`
 - **Ollama Modelfile**: [Modelfile](Modelfile)
+
+## Why It Matters & When to Use Which Version
+
+- **Offline Edge & Android Readiness**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf` runs fully offline on consumer CPUs and Android devices (Termux + `llama.cpp` or Ollama) in **~1.11 GB RAM**.
+- **1.7B Language–Reasoning Trade-off**:
+  - **Choose `v1.1.0`** (`SFT+Arabic-GRPO`, current default) when you need **pure Modern Standard Arabic `<think>` reasoning** (`98.61%` Arabic purity, `98.85%` format compliance, `0.92%` English leakage).
+  - **Choose `v1.0.0`** (`GRPO-Only`, archived on HF tag/JSONLs) when you prioritize **maximum answer accuracy** (`53.06%`) and don't mind English `<think>` chains.
 
 ## Local & Android Usage (One-Line Quickstart)
 
@@ -56,6 +63,12 @@ ollama create ara-reason -f Modelfile && ollama run ara-reason "اشترى أح�
 
 # llama.cpp (Desktop or Android Termux)
 llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M -p "<|im_start|>system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين <think>...</think>، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين <answer>...</answer> دون أي نص إضافي بعدهما.<|im_end|>\n<|im_start|>user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟<|im_end|>\n<|im_start|>assistant\n"
+
+# Local Gradio Interactive Demo (CPU)
+pip install -r space/requirements.txt && python space/app.py
+
+# Reproduce Unit Tests & Linting
+ruff check . && pytest -v
 ```
 
 ## License
