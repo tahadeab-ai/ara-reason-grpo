@@ -9,6 +9,8 @@ import random
 from pathlib import Path
 from typing import Any
 
+from src.hf_config import get_hf_revision
+
 try:
     import unsloth  # noqa: F401
 except ImportError:
@@ -145,6 +147,7 @@ def run_sft_coldstart(args: argparse.Namespace) -> Path:
 
     model, tokenizer = FastLanguageModel.from_pretrained(
         model_name=args.model_name,
+        revision=get_hf_revision(getattr(args, "revision", None)),
         max_seq_length=args.max_seq_length,
         load_in_4bit=True,
         fast_inference=False,

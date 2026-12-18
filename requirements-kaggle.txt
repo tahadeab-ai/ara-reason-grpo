@@ -2,7 +2,8 @@
 unsloth>=2026.1.0
 trl>=0.15.2
 transformers>=4.49.0
-datasets>=3.3.2
+datasets>=5.0.1
+fsspec>=2026.6.0
 accelerate>=1.4.0
 bitsandbytes>=0.45.0
 peft>=0.14.0
