@@ -12,6 +12,8 @@ import sys
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
+
+from src.hf_config import get_hf_revision
 from typing import Any, TextIO
 
 try:
@@ -178,6 +180,7 @@ def _download_resume_checkpoint(
     hf_checkpoint_repo: str,
     local_dir: Path,
     subdir: str = "latest_checkpoint",
+    revision: str | None = None,
 ) -> str | None:
     try:
         from huggingface_hub import snapshot_download
@@ -185,6 +188,7 @@ def _download_resume_checkpoint(
         snapshot_download(
             repo_id=hf_checkpoint_repo,
             repo_type="model",
+            revision=get_hf_revision(revision),
             allow_patterns=f"{subdir}/*",
             local_dir=str(local_dir),
         )
@@ -201,6 +205,7 @@ def _download_init_adapter(
     hf_checkpoint_repo: str,
     hf_subpath: str,
     local_dir: Path,
+    revision: str | None = None,
 ) -> Path:
     from huggingface_hub import snapshot_download
 
@@ -208,6 +213,7 @@ def _download_init_adapter(
     snapshot_download(
         repo_id=hf_checkpoint_repo,
         repo_type="model",
+        revision=get_hf_revision(revision),
         allow_patterns=f"{clean_subpath}/*",
         local_dir=str(local_dir),
     )
@@ -306,6 +312,7 @@ def run_training(args: argparse.Namespace) -> None:
         max_seq_len = int(cfg["max_prompt_length"]) + int(cfg["max_completion_length"])
         model, tokenizer = FastLanguageModel.from_pretrained(
             model_name=cfg["model_name"],
+            revision=get_hf_revision(cfg.get("hf_revision")),
             max_seq_length=max_seq_len,
             load_in_4bit=bool(cfg.get("load_in_4bit", True)),
             fast_inference=bool(cfg.get("use_vllm", False)),

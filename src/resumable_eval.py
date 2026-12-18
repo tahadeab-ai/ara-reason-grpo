@@ -8,6 +8,8 @@ import logging
 import random
 import re
 from pathlib import Path
+
+from src.hf_config import get_hf_revision
 from typing import Any
 
 from src.callbacks import backup_to_kaggle_dir
@@ -179,12 +181,13 @@ def _is_peft_adapter_dir(model_path: str | Path) -> bool:
     return (Path(model_path) / "adapter_config.json").exists()
 
 
-def _load_model_and_tokenizer(model_path: str) -> tuple[Any, Any]:
+def _load_model_and_tokenizer(model_path: str, revision: str | None = None) -> tuple[Any, Any]:
     """Load tokenizer and either a base CausalLM or a PEFT LoRA adapter model."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(model_path)
+    rev = get_hf_revision(revision)
+    tokenizer = AutoTokenizer.from_pretrained(model_path, revision=rev)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "left"
@@ -194,12 +197,14 @@ def _load_model_and_tokenizer(model_path: str) -> tuple[Any, Any]:
 
         model = AutoPeftModelForCausalLM.from_pretrained(
             model_path,
+            revision=rev,
             torch_dtype=torch.float16,
             device_map="auto",
         )
     else:
         model = AutoModelForCausalLM.from_pretrained(
             model_path,
+            revision=rev,
             torch_dtype=torch.float16,
             device_map="auto",
         )
