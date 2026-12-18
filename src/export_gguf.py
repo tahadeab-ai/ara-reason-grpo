@@ -9,9 +9,9 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from src.hf_config import DEFAULT_HF_REVISION, get_hf_revision
-from typing import Any
 
 SUPPORTED_QUANTS = ("q4_k_m", "q8_0", "f16", "q4_0", "q5_k_m")
 
@@ -39,7 +39,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--work-dir",
         default=None,
-        help="Working directory for downloaded checkpoint and exported files (uses a temporary directory if omitted)",
+        help=(
+            "Working directory for downloaded checkpoint and exported files "
+            "(uses a temporary directory if omitted)"
+        ),
     )
     parser.add_argument(
         "--revision",
@@ -154,7 +157,9 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
     from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 
     revision = get_hf_revision(getattr(args, "revision", None))
-    temp_dir_ctx = tempfile.TemporaryDirectory(prefix="export_gguf_") if args.work_dir is None else None
+    temp_dir_ctx = (
+        tempfile.TemporaryDirectory(prefix="export_gguf_") if args.work_dir is None else None
+    )
     work_dir = Path(temp_dir_ctx.name) if temp_dir_ctx is not None else Path(args.work_dir)
     ckpt_root = work_dir / "ckpt"
     merged_dir = work_dir / "merged_16bit"
@@ -171,7 +176,9 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
 
         existing_files = set(api.list_repo_files(args.public_repo, repo_type="model"))
         if "model.safetensors" in existing_files and not args.force:
-            logger.info("Merged weights already on %s; downloading merged_16bit...", args.public_repo)
+            logger.info(
+                "Merged weights already on %s; downloading merged_16bit...", args.public_repo
+            )
             snapshot_download(
                 repo_id=args.public_repo,
                 repo_type="model",
@@ -228,7 +235,8 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
                 from peft import PeftModel
                 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-                cfg_data = json.loads((adapter_dir / "adapter_config.json").read_text(encoding="utf-8"))
+                cfg_text = (adapter_dir / "adapter_config.json").read_text(encoding="utf-8")
+                cfg_data = json.loads(cfg_text)
                 base_id = str(cfg_data.get("base_model_name_or_path", "unsloth/Qwen3-1.7B"))
                 if base_id.endswith("-unsloth-bnb-4bit"):
                     base_id = base_id[: -len("-unsloth-bnb-4bit")]
@@ -311,7 +319,7 @@ def export_and_publish(args: argparse.Namespace) -> dict[str, Any]:
             except Exception as exc:
                 logger.warning("Skipping %s -> %s: %s", remote_src, remote_dst, exc)
 
-        # Upload eval_manifest.json, Modelfile, LICENSE, NOTICE, Model Card README.md, and PNG charts
+        # Upload eval_manifest.json, Modelfile, LICENSE, NOTICE, Model Card README.md, & PNG charts
         manifest_path = Path(args.eval_manifest_path)
         if manifest_path.exists():
             for dst in ("eval_results/eval_manifest.json", "docs/eval_manifest.json"):

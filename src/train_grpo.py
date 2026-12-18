@@ -12,9 +12,9 @@ import sys
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, TextIO
 
 from src.hf_config import get_hf_revision
-from typing import Any, TextIO
 
 try:
     import unsloth  # noqa: F401
