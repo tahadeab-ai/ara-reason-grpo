@@ -34,7 +34,8 @@ def test_train_grpo_snapshot_download_passes_revision(tmp_path: Path) -> None:
     (adapter_dir / "adapter_config.json").write_text("{}", encoding="utf-8")
 
     mock_snapshot_init = MagicMock()
-    with patch.dict("sys.modules", {"huggingface_hub": MagicMock(snapshot_download=mock_snapshot_init)}):
+    hf_mod = MagicMock(snapshot_download=mock_snapshot_init)
+    with patch.dict("sys.modules", {"huggingface_hub": hf_mod}):
         _download_init_adapter("org/repo", "sft", tmp_path, revision="rev-456")
         mock_snapshot_init.assert_called_once()
         assert mock_snapshot_init.call_args.kwargs["revision"] == "rev-456"
