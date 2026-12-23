@@ -175,6 +175,89 @@ def save_eval_manifest(
     return path
 
 
+def _normalize_text(text: str) -> str:
+    return " ".join(text.split())
+
+
+def verify_three_way_disjointness(
+    train_rows: list[dict[str, str]],
+    dev_rows: list[dict[str, str]],
+    test_rows: list[dict[str, str]],
+) -> None:
+    """Verify pairwise disjointness across train_v2, dev, and test by hash and normalized text."""
+    splits = {
+        "train_v2": train_rows,
+        "dev": dev_rows,
+        "test": test_rows,
+    }
+    id_sets = {name: {row["problem_id"] for row in rows} for name, rows in splits.items()}
+    text_sets = {
+        name: {_normalize_text(row["question"]) for row in rows} for name, rows in splits.items()
+    }
+    names = list(splits.keys())
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            a, b = names[i], names[j]
+            id_overlap = id_sets[a] & id_sets[b]
+            if id_overlap:
+                raise ValueError(
+                    f"SHA-256 problem_id overlap between {a} and {b}: {len(id_overlap)} item(s)."
+                )
+            text_overlap = text_sets[a] & text_sets[b]
+            if text_overlap:
+                raise ValueError(
+                    f"Normalized text overlap between {a} and {b}: {len(text_overlap)} item(s)."
+                )
+
+
+def split_train_dev(
+    train_rows: list[dict[str, str]],
+    test_rows: list[dict[str, str]] | None = None,
+    dev_size: int = 300,
+    seed: int = 42,
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Deterministically carve out `dev_size` rows from `train_rows` and verify disjointness."""
+    if dev_size <= 0 or dev_size >= len(train_rows):
+        raise ValueError(
+            f"dev_size must be between 1 and {len(train_rows) - 1}, got {dev_size}."
+        )
+    indices = list(range(len(train_rows)))
+    rng = random.Random(seed)
+    rng.shuffle(indices)
+    dev_idx = set(indices[:dev_size])
+    dev_rows = [train_rows[i] for i in indices[:dev_size]]
+    train_v2_rows = [row for i, row in enumerate(train_rows) if i not in dev_idx]
+
+    if test_rows is not None:
+        verify_three_way_disjointness(train_v2_rows, dev_rows, test_rows)
+    return train_v2_rows, dev_rows
+
+
+def save_dev_manifest(
+    dev_rows: list[dict[str, Any]],
+    output_path: str | Path,
+    dataset_name: str,
+    revision: str | None,
+    seed: int = 42,
+    train_v2_count: int | None = None,
+    test_count: int | None = None,
+) -> Path:
+    """Save the held-out development set manifest JSON with ordered problem_id hashes."""
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload: dict[str, Any] = {
+        "dataset_name": dataset_name,
+        "revision": revision,
+        "seed": seed,
+        "count": len(dev_rows),
+        "train_v2_count": train_v2_count,
+        "test_count": test_count,
+        "problem_ids": [row["problem_id"] for row in dev_rows],
+    }
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return path
+
+
 def archive_dataset_snapshot(
     dataset_name: str,
     revision: str | None,

@@ -71,3 +71,16 @@ Environment: Kaggle Python `3.13.16`, `torch 2.11.0+cu130`, `CUDA 13.0`, `unslot
   - **GRPO-Only (`v1.0.0`)**: `53.06%` acc `[50.54%, 55.59%]`, `70.29%` format, `0.94%` Arabic purity, `70.29%` English leakage, `637.0` chars.
   - **SFT+Arabic-GRPO (`v1.1.0`)**: `38.97%` acc `[36.22%, 41.65%]`, `98.85%` format, `98.61%` Arabic purity, `0.92%` English leakage, `0.08%` CJK leakage, `199.4` chars.
 - **Charts**: [docs/assets/reward_curves_v1_1.png](docs/assets/reward_curves_v1_1.png), [docs/assets/ablation_3way.png](docs/assets/ablation_3way.png)
+
+## M0/M1 Retroactive v2 Metric Audit (`v0.2.0` / `v1.0.0` / `v1.1.0`)
+
+Re-evaluated archived `n=1306` greedy JSONLs from `tahadhiab/ara-reason-qwen3-1.7b-grpo` using Evaluation Framework v2 (with mathematical notation exemption). Full report: [`experiments/reports/v1_audit_v2_metrics.md`](../experiments/reports/v1_audit_v2_metrics.md).
+
+- **`v0.2.0`**: Greedy Acc `37.83%`, Joint Arabic-Correct **`0.00%`**, Format `19.91%`, Arabic Purity `0.96%`, Truncation `55.59%`, Mean Think Words `280.9`, Spearman `rho = -0.7123` (`p = 9.982e-203`).
+- **`v1.0.0`**: Greedy Acc `53.06%`, Joint Arabic-Correct **`0.00%`**, Format `70.29%`, Arabic Purity `1.35%`, Truncation `29.25%`, Mean Think Words `228.5`, Spearman `rho = -0.6020` (`p = 1.395e-129`).
+- **`v1.1.0`**: Greedy Acc `38.97%`, Joint Arabic-Correct **`38.82%`**, Format `98.85%`, Arabic Purity `99.85%`, Truncation `1.15%`, Mean Think Words `45.5`, Spearman `rho = -0.2296` (`p = 4.35e-17`).
+- **McNemar / Paired Bootstrap (Greedy Accuracy)**:
+  - `v1.0.0 vs v0.2.0`: `+15.24 pp` `[+12.71, +17.76]`, `b=63 / c=262`, `p = 5.502e-30`.
+  - `v1.1.0 vs v0.2.0`: `+1.15 pp` `[-1.84, +4.21]`, `b=198 / c=213`, `p = 0.4899`.
+  - `v1.1.0 vs v1.0.0`: `-14.09 pp` `[-17.08, -11.10]`, `b=301 / c=117`, `p = 8.801e-20`.
+- **Held-out Dev Split**: `docs/dev_manifest.json` (`dev=300`, `train_v2=7173`, `test=1306`, `seed=42`, verified 3-way disjoint by SHA-256 and normalized text).

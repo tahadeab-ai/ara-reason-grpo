@@ -13,6 +13,9 @@ _PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
 
 _ARABIC_DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 _THOUSANDS_SEP_RE = re.compile(r"(?<=\d)[,٬](?=\d)")
+_MATH_VAR_RE = re.compile(r"(?:(?<=\d)[A-Za-z](?![A-Za-z])|(?<![A-Za-z])[A-Za-z](?![A-Za-z]))")
+_ENGLISH_PROSE_WORD_RE = re.compile(r"[A-Za-z]{3,}")
+_CJK_CHAR_RE = re.compile(r"[\u4E00-\u9FFF\u3400-\u4DBF\u3040-\u30FF\uAC00-\uD7AF]")
 _STRICT_TAGS_RE = re.compile(
     r"^\s*<think>(.*?)</think>\s*<answer>(.*?)</answer>\s*$",
     re.DOTALL,
@@ -125,15 +128,79 @@ def format_reward(completions: Sequence[Any], **kwargs: Any) -> list[float]:
 
 
 def arabic_letter_ratio(text: str | None) -> float:
-    """Compute the fraction of alphabetic characters in `text` that are Arabic."""
+    """Compute the fraction of alphabetic characters in `text` that are Arabic.
+
+    Single-letter Latin math variables (standing alone or immediately after a digit,
+    e.g., `x`, `y`, `2x = 10`) are exempted so algebraic notation is not penalized.
+    Multi-letter English words and CJK characters are still counted as non-Arabic.
+    """
     if not text:
         return 0.0
     cleaned = _ARABIC_DIACRITICS_RE.sub("", text)
+    cleaned = _MATH_VAR_RE.sub("", cleaned)
     letters = [ch for ch in cleaned if ch.isalpha()]
     if not letters:
         return 0.0
     arabic_letters = sum(1 for ch in letters if "\u0600" <= ch <= "\u06FF")
     return arabic_letters / len(letters)
+
+
+def find_english_prose_words(text: str | None) -> list[str]:
+    """Return multi-letter English prose words (`[A-Za-z]{3,}`) found in `text`."""
+    if not text:
+        return []
+    return _ENGLISH_PROSE_WORD_RE.findall(text)
+
+
+def count_cjk_chars(text: str | None) -> int:
+    """Count CJK characters (Han, Hiragana, Katakana, Hangul) in `text`."""
+    if not text:
+        return 0
+    return len(_CJK_CHAR_RE.findall(text))
+
+
+def is_truncated(completion: str) -> bool:
+    """Return True if `<think>` is opened without closing `</think>` or `</answer>` is missing."""
+    if not isinstance(completion, str):
+        return True
+    if "<think>" in completion and "</think>" not in completion:
+        return True
+    if "</answer>" not in completion:
+        return True
+    return False
+
+
+def is_joint_arabic_correct(
+    completion: str,
+    ground_truth: str,
+    min_arabic_purity: float = 0.90,
+) -> bool:
+    """Return True only if answer matches, strict tags are valid, and Arabic purity >= threshold."""
+    if not isinstance(completion, str):
+        return False
+    think_text, answer_text, is_strict = extract_tags(completion)
+    if not is_strict or think_text is None or answer_text is None:
+        return False
+    pred_val = extract_final_number(answer_text)
+    gt_val = extract_final_number(str(ground_truth))
+    if pred_val is None or gt_val is None or abs(pred_val - gt_val) > 1e-4:
+        return False
+    return arabic_letter_ratio(think_text) >= min_arabic_purity
+
+
+def count_reasoning_stats(think_text: str | None) -> dict[str, int]:
+    """Return character count, word count, and line/sentence-based step count for `think_text`."""
+    if not think_text:
+        return {"chars": 0, "words": 0, "steps": 0}
+    chars = len(think_text)
+    words = len(think_text.split())
+    lines = [line.strip() for line in think_text.splitlines() if line.strip()]
+    if len(lines) > 1:
+        steps = len(lines)
+    else:
+        sentences = [s.strip() for s in re.split(r"[.؟!۔\n]+", think_text) if s.strip()]
+        steps = len(sentences)
+    return {"chars": chars, "words": words, "steps": steps}
 
 
 def arabic_consistency_reward(
