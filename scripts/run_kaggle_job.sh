@@ -20,8 +20,7 @@ trap upload_log EXIT
 
 {
   echo "=== Installing Kaggle dependencies ==="
-  python -m pip install --no-cache-dir -r requirements-kaggle.txt
-  python -m pip install --no-cache-dir scipy pyyaml
+  python -m pip install --no-cache-dir -q transformers peft bitsandbytes accelerate datasets huggingface_hub scipy pyyaml
   nvidia-smi
 
   NUM_GPUS=$(python -c "import torch; print(torch.cuda.device_count())")
