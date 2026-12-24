@@ -263,7 +263,7 @@ def _generate_shard(args: argparse.Namespace) -> None:
         args.teacher_model,
         quantization_config=bnb_config,
         torch_dtype=torch.float16,
-        device_map="auto",
+        device_map={"": 0},
     )
     model.eval()
 
