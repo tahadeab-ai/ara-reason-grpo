@@ -6,6 +6,12 @@ LOG_FILE="/tmp/m2_m3_v2.log"
 : > "$LOG_FILE"
 
 upload_log() {
+  for shard_log in outputs/m2_shard0.log outputs/m2_shard1.log; do
+    if [ -f "$shard_log" ]; then
+      echo "=== $shard_log ===" >> "$LOG_FILE"
+      cat "$shard_log" >> "$LOG_FILE"
+    fi
+  done
   python -c "
 from pathlib import Path
 from huggingface_hub import HfApi
