@@ -65,7 +65,7 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
 
 ## Public Release Links
 
-- **Hugging Face Showcase Space** (access may require sign-in): [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo)
+- **Hugging Face Live ZeroGPU Gradio Space**: [tahadhiab/ara-reason-qwen3-1.7b-demo](https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo) (interactive live ZeroGPU Gradio demo)
 - **Hugging Face Model**: [tahadhiab/ara-reason-qwen3-1.7b-grpo](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo)
 - **GGUF (`Q4_K_M`)**: `ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf`
 - **GGUF (`Q8_0`)**: `ara-reason-qwen3-1.7b-grpo-Q8_0.gguf`
