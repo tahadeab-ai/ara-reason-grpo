@@ -25,6 +25,15 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
 - **`v1.0.0` (GRPO-Only)**: Raised accuracy from `37.83%` to `53.06%` (`+15.24 pp`), but `Qwen3-1.7B` kept its English `<think>` prior (`0.94%` Arabic purity, `70.29%` English leakage inside `<think>`).
 - **`v1.1.0` (SFT Cold-Start + Language-Gated GRPO)**: Added a 400-example Arabic CoT SFT warmup (`src/sft_coldstart.py`) plus Arabic-gated correctness (`2.0` if Arabic ratio `>= 0.70`, else `0.8`) and `arabic_consistency_reward` weight `1.0`. This achieved **98.61% Arabic Purity** inside `<think>` and **98.85% Format Compliance** (`0.92%` English leakage).
 
+## Which Release Should I Use?
+
+| Release | Math accuracy | Arabic purity | Choose this for | Checkpoint and GGUF downloads |
+| --- | ---: | ---: | --- | --- |
+| v1.0.0 (GRPO-Only) | **53.06%** | 0.94% | Highest math accuracy of the two, with mostly English reasoning. | [Weights](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/tree/b72672247691018ebf8be8e9a6460687ff4f8952) · [Q4_K_M](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/b72672247691018ebf8be8e9a6460687ff4f8952/ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf) · [Q8_0](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/b72672247691018ebf8be8e9a6460687ff4f8952/ara-reason-qwen3-1.7b-grpo-Q8_0.gguf) |
+| v1.1.0 (SFT + Language-Gated GRPO) | 38.97% | **98.61%** | Clean Arabic chain-of-thought and **98.85%** format adherence, at a cost of **14.09 percentage points** in math accuracy. | [Weights](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/tree/d315a2b774c4cda23f0d8c0568464d4c8fc48a43) · [Q4_K_M](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/d315a2b774c4cda23f0d8c0568464d4c8fc48a43/ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf) · [Q8_0](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/d315a2b774c4cda23f0d8c0568464d4c8fc48a43/ara-reason-qwen3-1.7b-grpo-Q8_0.gguf) |
+
+Both releases use the same filenames. The links pin each checkpoint by commit. The adapter on `main` belongs to v1.1.0.
+
 ## Architecture & Configs
 
 - **Base Model**: `unsloth/Qwen3-1.7B` (Apache 2.0, 4-bit QLoRA, `fp16=true`, `bf16=false`, `lora_rank=16`, `paged_adamw_8bit`).
