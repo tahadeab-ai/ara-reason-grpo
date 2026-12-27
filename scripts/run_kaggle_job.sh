@@ -38,14 +38,14 @@ echo "=== Phase M2: Build Verified Mixed/Long-CoT Arabic Dataset v2 ===" | tee -
 mkdir -p outputs/dataset_v2 outputs/eval_dev
 upload_log
 if [ "$NUM_GPUS" -ge 2 ]; then
-  CUDA_VISIBLE_DEVICES=0 python -u -m src.data.build_dataset_v2 --shard-id 0 --num-shards 2 --batch-size 8 --output-dir outputs/dataset_v2 > outputs/m2_shard0.log 2>&1 &
+  CUDA_VISIBLE_DEVICES=0 python -u -m src.data.build_dataset_v2 --shard-id 0 --num-shards 2 --batch-size 16 --output-dir outputs/dataset_v2 > outputs/m2_shard0.log 2>&1 &
   PID0=$!
-  CUDA_VISIBLE_DEVICES=1 python -u -m src.data.build_dataset_v2 --shard-id 1 --num-shards 2 --batch-size 8 --output-dir outputs/dataset_v2 > outputs/m2_shard1.log 2>&1 &
+  CUDA_VISIBLE_DEVICES=1 python -u -m src.data.build_dataset_v2 --shard-id 1 --num-shards 2 --batch-size 16 --output-dir outputs/dataset_v2 > outputs/m2_shard1.log 2>&1 &
   PID1=$!
   wait "$PID0" "$PID1"
   cat outputs/m2_shard0.log outputs/m2_shard1.log >> "$LOG_FILE"
 else
-  python -u -m src.data.build_dataset_v2 --shard-id 0 --num-shards 1 --batch-size 8 --output-dir outputs/dataset_v2 2>&1 | tee -a "$LOG_FILE"
+  python -u -m src.data.build_dataset_v2 --shard-id 0 --num-shards 1 --batch-size 16 --output-dir outputs/dataset_v2 2>&1 | tee -a "$LOG_FILE"
 fi
 python -u -m src.data.build_dataset_v2 --merge-only --output-dir outputs/dataset_v2 2>&1 | tee -a "$LOG_FILE"
 upload_log

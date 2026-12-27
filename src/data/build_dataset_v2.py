@@ -210,7 +210,67 @@ def _load_train_v2(
     return train_v2_rows
 
 
+def _upload_shard_progress(
+    hf_repo: str | None,
+    shard_id: int,
+    out_path: Path,
+    progress_path: Path,
+    done_count: int,
+    total_count: int,
+    start_time: float,
+) -> None:
+    import time
+
+    elapsed_min = max(1e-6, (time.monotonic() - start_time) / 60.0)
+    rate = done_count / elapsed_min
+    remaining = max(0, total_count - done_count)
+    eta_min = remaining / rate if rate > 0 else 0.0
+    payload = {
+        "shard_id": shard_id,
+        "done": done_count,
+        "total": total_count,
+        "pct": round(100.0 * done_count / max(1, total_count), 2),
+        "elapsed_min": round(elapsed_min, 2),
+        "rate_ex_per_min": round(rate, 2),
+        "eta_min": round(eta_min, 1),
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    progress_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    logger.info(
+        "Shard %d progress: %d/%d (%.1f%%) | %.2f ex/min | ETA %.1f min",
+        shard_id,
+        done_count,
+        total_count,
+        payload["pct"],
+        rate,
+        eta_min,
+    )
+    if not hf_repo:
+        return
+    try:
+        from huggingface_hub import HfApi
+
+        api = HfApi()
+        api.upload_file(
+            path_or_fileobj=str(progress_path),
+            path_in_repo=f"dataset_v2/{progress_path.name}",
+            repo_id=hf_repo,
+            repo_type="model",
+        )
+        if out_path.exists():
+            api.upload_file(
+                path_or_fileobj=str(out_path),
+                path_in_repo=f"dataset_v2/{out_path.name}",
+                repo_id=hf_repo,
+                repo_type="model",
+            )
+    except Exception as exc:
+        logger.warning("Shard %d HF progress upload skipped: %s", shard_id, exc)
+
+
 def _generate_shard(args: argparse.Namespace) -> None:
+    import time
+
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
@@ -227,7 +287,23 @@ def _generate_shard(args: argparse.Namespace) -> None:
     shard_rows = [r for i, r in enumerate(selected) if i % args.num_shards == args.shard_id]
 
     out_path = Path(args.output_dir) / f"raw_shard_{args.shard_id}.jsonl"
+    progress_path = Path(args.output_dir) / f"progress_shard_{args.shard_id}.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Attempt to resume from HF if local shard file is missing
+    if not out_path.exists() and args.hf_repo:
+        try:
+            from huggingface_hub import hf_hub_download
+
+            cached = hf_hub_download(
+                repo_id=args.hf_repo,
+                filename=f"dataset_v2/{out_path.name}",
+                repo_type="model",
+            )
+            shutil.copy2(cached, out_path)
+            logger.info("Resumed shard %d from HF %s", args.shard_id, out_path.name)
+        except Exception:
+            pass
 
     done_ids: set[str] = set()
     if out_path.exists():
@@ -236,6 +312,8 @@ def _generate_shard(args: argparse.Namespace) -> None:
                 done_ids.add(json.loads(line)["problem_id"])
 
     remaining = [r for r in shard_rows if r["problem_id"] not in done_ids]
+    # Sort by question length to minimize wasted left-padding inside each batch
+    remaining.sort(key=lambda r: len(r["question"]))
     logger.info(
         "Shard %d/%d: total=%d, already_done=%d, remaining=%d",
         args.shard_id,
@@ -268,8 +346,19 @@ def _generate_shard(args: argparse.Namespace) -> None:
     model.eval()
 
     batch_size = args.batch_size
+    start_time = time.monotonic()
+    generated_this_run = 0
+    _upload_shard_progress(
+        args.hf_repo,
+        args.shard_id,
+        out_path,
+        progress_path,
+        len(done_ids),
+        len(shard_rows),
+        start_time,
+    )
     with out_path.open("a", encoding="utf-8") as fh:
-        for start in range(0, len(remaining), batch_size):
+        for batch_idx, start in enumerate(range(0, len(remaining), batch_size), start=1):
             batch = remaining[start : start + batch_size]
             prompts: list[str] = []
             for row in batch:
@@ -317,13 +406,17 @@ def _generate_shard(args: argparse.Namespace) -> None:
                 }
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
             fh.flush()
+            generated_this_run += len(batch)
 
-            if (start // batch_size) % 20 == 0:
-                logger.info(
-                    "Shard %d progress: %d/%d",
+            if batch_idx == 1 or batch_idx % 5 == 0 or start + batch_size >= len(remaining):
+                _upload_shard_progress(
+                    args.hf_repo,
                     args.shard_id,
-                    min(start + batch_size, len(remaining)),
-                    len(remaining),
+                    out_path,
+                    progress_path,
+                    len(done_ids) + generated_this_run,
+                    len(shard_rows),
+                    start_time,
                 )
 
     vram_path = Path(args.output_dir) / f"vram_shard_{args.shard_id}.json"
