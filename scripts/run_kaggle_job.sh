@@ -35,6 +35,7 @@ NUM_GPUS=$(python -c "import torch; print(torch.cuda.device_count())")
 echo "Detected GPUs: $NUM_GPUS" | tee -a "$LOG_FILE"
 
 echo "=== Phase M2: Build Verified Mixed/Long-CoT Arabic Dataset v2 ===" | tee -a "$LOG_FILE"
+mkdir -p outputs/dataset_v2 outputs/eval_dev
 upload_log
 if [ "$NUM_GPUS" -ge 2 ]; then
   CUDA_VISIBLE_DEVICES=0 python -u -m src.data.build_dataset_v2 --shard-id 0 --num-shards 2 --batch-size 8 --output-dir outputs/dataset_v2 > outputs/m2_shard0.log 2>&1 &
