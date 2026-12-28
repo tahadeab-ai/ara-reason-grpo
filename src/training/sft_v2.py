@@ -188,13 +188,17 @@ def run_sft_v2(config_path: str | Path, dataset_parquet: str | None = None) -> N
             "labels": torch.tensor(batch_labels, dtype=torch.long),
         }
 
+    eff_batch = int(cfg["per_device_train_batch_size"]) * int(cfg["gradient_accumulation_steps"])
+    total_steps = max(1, (len(tok_ds) // eff_batch) * int(cfg["num_train_epochs"]))
+    warmup_steps = max(1, int(total_steps * float(cfg.get("warmup_ratio", 0.05))))
+
     train_args = TrainingArguments(
         output_dir=str(out_dir),
         num_train_epochs=float(cfg["num_train_epochs"]),
         per_device_train_batch_size=int(cfg["per_device_train_batch_size"]),
         gradient_accumulation_steps=int(cfg["gradient_accumulation_steps"]),
         learning_rate=float(cfg["learning_rate"]),
-        warmup_ratio=float(cfg.get("warmup_ratio", 0.05)),
+        warmup_steps=warmup_steps,
         lr_scheduler_type=str(cfg.get("lr_scheduler_type", "cosine")),
         max_grad_norm=float(cfg.get("max_grad_norm", 1.0)),
         fp16=bool(cfg.get("fp16", True)),
