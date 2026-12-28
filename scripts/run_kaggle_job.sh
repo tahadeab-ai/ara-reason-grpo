@@ -2,7 +2,8 @@
 set -euo pipefail
 
 export PYTHONUNBUFFERED=1
-RUN_ID="dr_grpo_v2_e05_batch_1"
+export CUDA_LAUNCH_BLOCKING=1
+RUN_ID="dr_grpo_v2_e05_batch_2"
 LOG_FILE="/tmp/${RUN_ID}.log"
 : > "$LOG_FILE"
 
@@ -29,9 +30,9 @@ nvidia-smi 2>&1 | tee -a "$LOG_FILE"
 NUM_GPUS=$(python -c "import torch; print(torch.cuda.device_count())")
 echo "Detected GPUs: $NUM_GPUS" | tee -a "$LOG_FILE"
 
-echo "=== Phase M6: Dr. GRPO v2 (E05) ===" | tee -a "$LOG_FILE"
+echo "=== Phase M6: Dr. GRPO v2 (E05) — Resuming from latest_checkpoint_v2_e05 ===" | tee -a "$LOG_FILE"
 mkdir -p outputs/eval_dev /kaggle/working/kaggle_backup/eval_dev
-python -u -m src.train_grpo --config configs/dr_grpo/dr_grpo_v2_e05.yaml --run-id "$RUN_ID" 2>&1 | tee -a "$LOG_FILE"
+python -u -m src.train_grpo --config configs/dr_grpo/dr_grpo_v2_e05.yaml --run-id "$RUN_ID" --resume 2>&1 | tee -a "$LOG_FILE"
 upload_log
 
 ADAPTER_DIR=$(find "outputs/${RUN_ID}/checkpoints" -maxdepth 2 -type d -name "checkpoint-*" | sort -V | tail -n 1 || true)
