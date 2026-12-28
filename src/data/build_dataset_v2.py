@@ -423,6 +423,25 @@ def _generate_shard(args: argparse.Namespace) -> None:
     vram_path.write_text(json.dumps(_capture_vram_profile(), indent=2), encoding="utf-8")
 
 
+def clean_teacher_completion(completion: str) -> str:
+    """Extract Arabic step-by-step reasoning after Qwen3's internal `</think>` block.
+
+    When `enable_thinking=True` is passed to Qwen3-8B, the teacher emits an English
+    internal scratchpad inside `<think>...</think>` followed by the clean Arabic
+    solution and `<answer>...</answer>`. This helper extracts only the Arabic
+    reasoning and final answer and re-wraps them in strict `<think>...</think><answer>...</answer>`.
+    """
+    if not isinstance(completion, str) or "</think>" not in completion:
+        return completion
+    after = completion.rsplit("</think>", maxsplit=1)[1]
+    if "<answer>" not in after or "</answer>" not in after:
+        return completion
+    ans_part = after.split("<answer>", maxsplit=1)[1].split("</answer>", maxsplit=1)[0].strip()
+    ara_think = after.split("<answer>", maxsplit=1)[0].strip()
+    ara_think = re.sub(r"</?think>", "", ara_think).strip()
+    return f"<think>\n{ara_think}\n</think>\n<answer>{ans_part}</answer>"
+
+
 def _merge_and_verify(args: argparse.Namespace) -> None:
     from datasets import Dataset
 
@@ -440,22 +459,23 @@ def _merge_and_verify(args: argparse.Namespace) -> None:
     reason_counts: Counter[str] = Counter()
     verified: list[dict[str, Any]] = []
     for row in raw_rows:
+        cleaned = clean_teacher_completion(row["completion"])
         ok, reason = verify_teacher_trace(
-            row["completion"],
+            cleaned,
             row["ground_truth"],
             min_arabic_purity=0.95,
         )
         reason_counts[reason] += 1
         if not ok:
             continue
-        think_text, answer_text, _ = extract_tags(row["completion"])
+        think_text, answer_text, _ = extract_tags(cleaned)
         stats = count_reasoning_stats(think_text)
         verified.append(
             {
                 "problem_id": row["problem_id"],
                 "question": row["question"],
                 "ground_truth": row["ground_truth"],
-                "completion": row["completion"],
+                "completion": cleaned,
                 "think_text": think_text,
                 "answer_text": answer_text,
                 "arabic_purity": round(arabic_letter_ratio(think_text), 4),

@@ -34,24 +34,9 @@ nvidia-smi 2>&1 | tee -a "$LOG_FILE"
 NUM_GPUS=$(python -c "import torch; print(torch.cuda.device_count())")
 echo "Detected GPUs: $NUM_GPUS" | tee -a "$LOG_FILE"
 
-echo "=== Phase M2: Build Verified Mixed/Long-CoT Arabic Dataset v2 ===" | tee -a "$LOG_FILE"
+echo "=== Phase M3: SFT v2 (E03) using verified dataset_v2 from HF ===" | tee -a "$LOG_FILE"
 mkdir -p outputs/dataset_v2 outputs/eval_dev
-upload_log
-if [ "$NUM_GPUS" -ge 2 ]; then
-  CUDA_VISIBLE_DEVICES=0 python -u -m src.data.build_dataset_v2 --shard-id 0 --num-shards 2 --batch-size 16 --output-dir outputs/dataset_v2 > outputs/m2_shard0.log 2>&1 &
-  PID0=$!
-  CUDA_VISIBLE_DEVICES=1 python -u -m src.data.build_dataset_v2 --shard-id 1 --num-shards 2 --batch-size 16 --output-dir outputs/dataset_v2 > outputs/m2_shard1.log 2>&1 &
-  PID1=$!
-  wait "$PID0" "$PID1"
-  cat outputs/m2_shard0.log outputs/m2_shard1.log >> "$LOG_FILE"
-else
-  python -u -m src.data.build_dataset_v2 --shard-id 0 --num-shards 1 --batch-size 16 --output-dir outputs/dataset_v2 2>&1 | tee -a "$LOG_FILE"
-fi
-python -u -m src.data.build_dataset_v2 --merge-only --output-dir outputs/dataset_v2 2>&1 | tee -a "$LOG_FILE"
-upload_log
-
-echo "=== Phase M3: SFT v2 (E03) ===" | tee -a "$LOG_FILE"
-python -u -m src.training.sft_v2 --config configs/sft/sft_v2_t4.yaml --dataset-parquet outputs/dataset_v2/arabic_math_cot_v2.parquet 2>&1 | tee -a "$LOG_FILE"
+python -u -m src.training.sft_v2 --config configs/sft/sft_v2_t4.yaml 2>&1 | tee -a "$LOG_FILE"
 upload_log
 
 echo "=== Phase M3: Dev Set Eval (Baseline + E03, N=300, max_new_tokens=768) ===" | tee -a "$LOG_FILE"

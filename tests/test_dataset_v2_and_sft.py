@@ -6,6 +6,7 @@ import pytest
 
 from src.data.build_dataset_v2 import (
     classify_cot_bucket,
+    clean_teacher_completion,
     deduplicate_examples,
     verify_teacher_trace,
 )
@@ -84,6 +85,20 @@ def test_classify_cot_bucket() -> None:
     assert classify_cot_bucket(40) == "short"
     assert classify_cot_bucket(100) == "medium"
     assert classify_cot_bucket(200) == "long"
+
+
+def test_clean_teacher_completion_strips_english_scratchpad() -> None:
+    raw = (
+        "<think>\nOkay, let's solve 3 + 5 = 8.\n</think>\n"
+        "لنفهم المسألة أولاً: نجمع 3 + 5 = 8.\n"
+        "<answer>8</answer>"
+    )
+    cleaned = clean_teacher_completion(raw)
+    assert cleaned.startswith("<think>\nلنفهم المسألة")
+    assert "Okay" not in cleaned
+    ok, reason = verify_teacher_trace(cleaned, "8")
+    assert ok is True
+    assert reason == "ok"
 
 
 def test_mask_prompt_labels_assistant_only() -> None:
