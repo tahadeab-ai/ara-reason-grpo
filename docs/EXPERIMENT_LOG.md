@@ -84,3 +84,33 @@ Re-evaluated archived `n=1306` greedy JSONLs from `tahadhiab/ara-reason-qwen3-1.
   - `v1.1.0 vs v0.2.0`: `+1.15 pp` `[-1.84, +4.21]`, `b=198 / c=213`, `p = 0.4899`.
   - `v1.1.0 vs v1.0.0`: `-14.09 pp` `[-17.08, -11.10]`, `b=301 / c=117`, `p = 8.801e-20`.
 - **Held-out Dev Split**: `docs/dev_manifest.json` (`dev=300`, `train_v2=7173`, `test=1306`, `seed=42`, verified 3-way disjoint by SHA-256 and normalized text).
+
+## M2 + M3: Verified Arabic CoT Dataset v2 & SFT v2 (`E03`) Dev Set Gate Report
+
+- **Kaggle Kernel**: `tahadhiab/ara-reason-grpo-train` (`v28` M2 generation + `v30` M3 SFT & Dev Eval, `COMPLETE`).
+- **Dataset v2 (`dataset_v2/arabic_math_cot_v2.parquet`, SHA-256 `8535e8f07adf8d0e18061c70f373c63e902042869dd733104eeaea0d99e5f478`)**:
+  - Teacher: `unsloth/Qwen3-8B-unsloth-bnb-4bit` (`2,500` raw `train_v2` problems, extracted clean Arabic CoT after Qwen3's internal `</think>` scratchpad).
+  - Final verified count: **`1,183`** (`47.32%` acceptance, `0` duplicates removed).
+  - Rejections: `truncated_or_missing_tags: 790`, `english_prose_leakage: 429`, `incorrect_answer: 85`, `cjk_leakage: 8`, `missing_arithmetic_step: 2`, `repetition_loop: 2`, `invalid_strict_format: 1`.
+  - CoT buckets: `short: 238`, `medium: 944`, `long: 1`. Mean: `75.32` words / `382.04` chars / `8.71` steps.
+- **SFT v2 (`runs/sft_v2_e03/`, 2.0 epochs, `148` steps, `1165.1s`)**:
+  - Final `train_loss`: `0.3379` (`trainable%: 1.0030%`, assistant-only loss masking).
+  - VRAM profile: `cuda_allocated_mb=2006.56`, `cuda_reserved_mb=8050.97`, `peak_allocated_mb=5624.53`, `peak_reserved_mb=15376.32`.
+- **Held-Out Dev Set (`docs/dev_manifest.json`, `N=300`, `max_new_tokens=768`, `main_test` untouched)**:
+
+| Metric | `v0.2.0` Baseline (Dev) | `E03` (`sft_v2_e03`) (Dev) | Delta | Gate | Status |
+| :--- | ---: | ---: | ---: | :---: | :---: |
+| Greedy Accuracy | `48.33%` | **`59.00%`** | **`+10.67 pp`** | — | — |
+| **Joint Arabic-Correct** | `0.00%` | **`58.00%`** | **`+58.00 pp`** | `>= 45%` | **PASS** |
+| Arabic Purity | `1.51%` | **`99.49%`** | **`+97.98 pp`** | `>= 95%` | **PASS** |
+| Format Compliance | `54.67%` | **`99.00%`** | **`+44.33 pp`** | `>= 95%` | **PASS** |
+| Truncation Rate | `43.67%` | **`1.00%`** | **`-42.67 pp`** | `< 3%` | **PASS** |
+| English Leakage Rate | `54.67%` | `4.67%` | `-50.00 pp` | — | — |
+| CJK Leakage Rate | `0.00%` | `0.33%` | `+0.33 pp` | — | — |
+| Mean Think Words / Chars | `377.6 / 1932.0` | `79.0 / 404.4` | — | — | — |
+| Spearman `rho` (`p`) | `-0.7282` (`8.10e-51`) | `-0.3239` (`9.35e-09`) | — | — | — |
+
+- **Paired Stats (`E03` vs Baseline, `N=300`)**:
+  - Paired Bootstrap 95% CI (Greedy Acc): **`+10.67 pp` `[+4.99, +17.00]`**
+  - McNemar exact test: `b=31 / c=63`, **`p = 0.001261`**
+- **Gate Verdict**: **ALL 4/4 DEV GATES PASSED.** Ready for M4/M5 (`RFT` / `Dr. GRPO`).
