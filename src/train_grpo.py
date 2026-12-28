@@ -144,7 +144,11 @@ def create_run_manifest(
         "config_path": config_path,
         "model_name": cfg.get("model_name"),
         "dataset_name": cfg.get("dataset_name"),
+        "dataset_split": cfg.get("dataset_split"),
         "dataset_revision": cfg.get("dataset_revision"),
+        "init_adapter_hf_path": cfg.get("init_adapter_hf_path"),
+        "loss_type": cfg.get("loss_type", "grpo"),
+        "reward_version": cfg.get("reward_version", "v1"),
         "use_vllm": bool(cfg.get("use_vllm", False)),
         "start_time": datetime.now(timezone.utc).isoformat(),
         "end_time": None,
@@ -373,8 +377,19 @@ def run_training(args: argparse.Namespace) -> None:
             "seed": int(cfg.get("seed", 42)),
             "report_to": "none",
         }
-        filtered_grpo_kwargs, _ = filter_supported_kwargs(GRPOConfig, grpo_kwargs)
+        if cfg.get("loss_type"):
+            grpo_kwargs["loss_type"] = str(cfg["loss_type"])
+        filtered_grpo_kwargs, skipped_grpo = filter_supported_kwargs(GRPOConfig, grpo_kwargs)
         grpo_args = GRPOConfig(**filtered_grpo_kwargs)
+        active_loss_type = str(
+            getattr(grpo_args, "loss_type", filtered_grpo_kwargs.get("loss_type", "grpo"))
+        )
+        logger.info("Active GRPOConfig loss_type: %s (skipped=%s)", active_loss_type, skipped_grpo)
+        if manifest_path.exists():
+            m = json.loads(manifest_path.read_text(encoding="utf-8"))
+            m["active_loss_type"] = active_loss_type
+            m["reward_version"] = str(cfg.get("reward_version", "v1"))
+            manifest_path.write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
 
         wall_clock_guard = WallClockGuard(
             max_wall_clock_minutes=float(cfg["max_wall_clock_minutes"]),
@@ -403,6 +418,7 @@ def run_training(args: argparse.Namespace) -> None:
         reward_funcs = build_reward_funcs(
             arabic_gated_correctness=bool(cfg.get("arabic_gated_correctness", False)),
             arabic_consistency_weight=float(cfg.get("arabic_consistency_weight", 0.4)),
+            reward_version=str(cfg.get("reward_version", "v1")),
         )
         trainer_kwargs: dict[str, Any] = {
             "model": model,

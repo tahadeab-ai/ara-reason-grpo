@@ -15,6 +15,10 @@ _ARABIC_DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 _THOUSANDS_SEP_RE = re.compile(r"(?<=\d)[,٬](?=\d)")
 _MATH_VAR_RE = re.compile(r"(?:(?<=\d)[A-Za-z](?![A-Za-z])|(?<![A-Za-z])[A-Za-z](?![A-Za-z]))")
 _ENGLISH_PROSE_WORD_RE = re.compile(r"[A-Za-z]{3,}")
+_ARITH_EQ_RE = re.compile(
+    r"(?P<a>[-+]?\d+(?:\.\d+)?)\s*(?P<op>[+\-*/×÷xX])\s*(?P<b>[-+]?\d+(?:\.\d+)?)\s*=\s*(?P<c>[-+]?\d+(?:\.\d+)?)"
+)
+_ARITH_OP_RE = re.compile(r"\d\s*[+\-*/×÷]\s*\d")
 _CJK_CHAR_RE = re.compile(r"[\u4E00-\u9FFF\u3400-\u4DBF\u3040-\u30FF\uAC00-\uD7AF]")
 _STRICT_TAGS_RE = re.compile(
     r"^\s*<think>(.*?)</think>\s*<answer>(.*?)</answer>\s*$",
@@ -307,12 +311,154 @@ def repetition_penalty_reward(completions: Sequence[Any], **kwargs: Any) -> list
     return scores
 
 
+def _eval_simple_op(a: float, op: str, b: float) -> float | None:
+    if op == "+":
+        return a + b
+    if op == "-":
+        return a - b
+    if op in ("*", "×", "x", "X"):
+        return a * b
+    if op in ("/", "÷"):
+        if b == 0.0:
+            return None
+        return a / b
+    return None
+
+
+def correctness_v2(
+    completions: Sequence[Any],
+    ground_truth: Sequence[Any] | str,
+    **kwargs: Any,
+) -> list[float]:
+    """Reward v2 exact numeric match against normalized ground truth (3.0 or 0.0)."""
+    if isinstance(ground_truth, str) or not isinstance(ground_truth, Sequence):
+        gt_list = [ground_truth] * len(completions)
+    else:
+        gt_list = list(ground_truth)
+
+    scores: list[float] = []
+    for comp, gt in zip(completions, gt_list, strict=True):
+        text = _completion_to_str(comp)
+        answer_text = extract_answer_tag(text)
+        pred_val = extract_final_number(answer_text) if answer_text is not None else None
+        gt_val = extract_final_number(str(gt)) if gt is not None else None
+        if pred_val is not None and gt_val is not None and abs(pred_val - gt_val) <= 1e-4:
+            scores.append(3.0)
+        else:
+            scores.append(0.0)
+    return scores
+
+
+def arabic_quality_v2(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Reward v2 Arabic purity with math-variable exemption and English prose penalty (max 0.60)."""
+    scores: list[float] = []
+    for comp in completions:
+        text = _completion_to_str(comp)
+        think_text, _, _ = extract_tags(text)
+        if not think_text:
+            scores.append(0.0)
+            continue
+        if count_cjk_chars(think_text) > 0:
+            scores.append(0.0)
+            continue
+        ratio = arabic_letter_ratio(think_text)
+        eng_words = find_english_prose_words(think_text)
+        base = 0.60 * ratio
+        if eng_words:
+            penalty = 0.30 * len(eng_words)
+            scores.append(max(0.0, base - penalty))
+        else:
+            scores.append(base)
+    return scores
+
+
+def format_v2(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Reward v2 strict `<think>...</think><answer>...</answer>` format (0.20 or 0.0)."""
+    scores: list[float] = []
+    for comp in completions:
+        text = _completion_to_str(comp)
+        _, _, is_strict = extract_tags(text)
+        scores.append(0.20 if is_strict else 0.0)
+    return scores
+
+
+def verified_steps_v2(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Reward v2 explicit verified arithmetic equations inside `<think>` (max 0.40)."""
+    scores: list[float] = []
+    for comp in completions:
+        text = _completion_to_str(comp)
+        think_text, _, _ = extract_tags(text)
+        if not think_text:
+            scores.append(0.0)
+            continue
+        normalized = normalize_arabic_digits(think_text)
+        verified_count = 0
+        for match in _ARITH_EQ_RE.finditer(normalized):
+            try:
+                a = float(match.group("a"))
+                op = match.group("op")
+                b = float(match.group("b"))
+                c = float(match.group("c"))
+            except ValueError:
+                continue
+            expected = _eval_simple_op(a, op, b)
+            if expected is not None and abs(expected - c) <= 1e-4:
+                verified_count += 1
+        if verified_count >= 1:
+            scores.append(0.40)
+        elif _ARITH_OP_RE.search(normalized) and "=" not in normalized:
+            scores.append(0.15)
+        else:
+            scores.append(0.0)
+    return scores
+
+
+def repetition_penalty_v2(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Reward v2 penalty for degenerate 4-gram repetition loops inside `<think>` (down to -0.15)."""
+    scores: list[float] = []
+    for comp in completions:
+        text = _completion_to_str(comp)
+        think_text, _, _ = extract_tags(text)
+        if not think_text:
+            scores.append(0.0)
+            continue
+        tokens = think_text.split()
+        if len(tokens) < 4:
+            scores.append(0.0)
+            continue
+        ngrams = [tuple(tokens[i : i + 4]) for i in range(len(tokens) - 3)]
+        total_ngrams = len(ngrams)
+        unique_ngrams = len(set(ngrams))
+        repeated_ratio = (total_ngrams - unique_ngrams) / total_ngrams
+        if repeated_ratio <= 0.25:
+            scores.append(0.0)
+        else:
+            penalty = -0.15 * (repeated_ratio - 0.25) / 0.75
+            scores.append(max(-0.15, penalty))
+    return scores
+
+
+def truncation_penalty_v2(completions: Sequence[Any], **kwargs: Any) -> list[float]:
+    """Reward v2 penalty if completion is truncated without closing `</answer>` (-0.25 or 0.0)."""
+    return [-0.25 if is_truncated(_completion_to_str(comp)) else 0.0 for comp in completions]
+
+
 def build_reward_funcs(
     arabic_gated_correctness: bool = False,
     arabic_consistency_weight: float = 0.4,
     arabic_threshold: float = 0.70,
+    reward_version: str = "v1",
 ) -> list[Callable[..., list[float]]]:
     """Build the ordered list of reward callables for GRPOTrainer with preserved names."""
+    if reward_version == "v2":
+        return [
+            correctness_v2,
+            arabic_quality_v2,
+            format_v2,
+            verified_steps_v2,
+            repetition_penalty_v2,
+            truncation_penalty_v2,
+        ]
 
     @functools.wraps(arabic_consistency_reward)
     def _arabic_consistency(completions: Sequence[Any], **kwargs: Any) -> list[float]:
@@ -350,8 +496,26 @@ def compute_all_rewards(
     ground_truth: str,
     arabic_gated_correctness: bool = False,
     arabic_consistency_weight: float = 0.4,
+    reward_version: str = "v1",
 ) -> dict[str, float]:
     """Compute all reward components and their sum for a single completion."""
+    if reward_version == "v2":
+        corr = correctness_v2([completion], [ground_truth])[0]
+        ara = arabic_quality_v2([completion])[0]
+        fmt = format_v2([completion])[0]
+        ver = verified_steps_v2([completion])[0]
+        rep = repetition_penalty_v2([completion])[0]
+        trunc = truncation_penalty_v2([completion])[0]
+        return {
+            "correctness_v2": corr,
+            "arabic_quality_v2": ara,
+            "format_v2": fmt,
+            "verified_steps_v2": ver,
+            "repetition_penalty_v2": rep,
+            "truncation_penalty_v2": trunc,
+            "total": corr + ara + fmt + ver + rep + trunc,
+        }
+
     fmt = format_reward([completion])[0]
     ara = arabic_consistency_reward([completion], weight=arabic_consistency_weight)[0]
     num = numeric_format_reward([completion])[0]
