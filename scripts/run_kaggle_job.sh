@@ -2,69 +2,79 @@
 set -euo pipefail
 
 export PYTHONUNBUFFERED=1
-export CUDA_LAUNCH_BLOCKING=1
-RUN_ID="dr_grpo_v2_e05_batch_2"
-LOG_FILE="/tmp/${RUN_ID}.log"
+LOG_FILE="/tmp/eval_v2_main_test.log"
 : > "$LOG_FILE"
 
-upload_log() {
+upload_all() {
   python -c "
 from pathlib import Path
 from huggingface_hub import HfApi
-p = Path('$LOG_FILE')
-if p.exists():
-    HfApi().upload_file(
-        path_or_fileobj=str(p),
-        path_in_repo='runs/${RUN_ID}/kaggle_driver.log',
+api = HfApi()
+for p in Path('outputs/eval_v2_test').glob('*'):
+    if p.is_file():
+        api.upload_file(
+            path_or_fileobj=str(p),
+            path_in_repo=f'eval_v2_test/{p.name}',
+            repo_id='tahadhiab/ara-reason-grpo-checkpoints',
+            repo_type='model',
+        )
+log_p = Path('$LOG_FILE')
+if log_p.exists():
+    api.upload_file(
+        path_or_fileobj=str(log_p),
+        path_in_repo='eval_v2_test/kaggle_driver.log',
         repo_id='tahadhiab/ara-reason-grpo-checkpoints',
         repo_type='model',
     )
 " || true
 }
-trap upload_log EXIT
+trap upload_all EXIT
 
-echo "=== Installing Kaggle dependencies ===" | tee -a "$LOG_FILE"
-python -m pip install --no-cache-dir -q unsloth trl==1.15.0 peft bitsandbytes accelerate datasets huggingface_hub scipy pyyaml 2>&1 | tee -a "$LOG_FILE"
+echo "=== Installing dependencies ===" | tee -a "$LOG_FILE"
+python -m pip install --no-cache-dir -q transformers peft bitsandbytes accelerate datasets huggingface_hub scipy pyyaml 2>&1 | tee -a "$LOG_FILE"
 nvidia-smi 2>&1 | tee -a "$LOG_FILE"
 
+mkdir -p outputs/eval_v2_test outputs/adapters
+python -c "
+from huggingface_hub import snapshot_download
+repo = 'tahadhiab/ara-reason-grpo-checkpoints'
+snapshot_download(repo, allow_patterns='runs/sft_v2_e03/adapter/*', local_dir='outputs/adapters')
+snapshot_download(repo, allow_patterns='runs/dr_grpo_v2_e05_batch_2/latest_checkpoint/*', local_dir='outputs/adapters')
+" 2>&1 | tee -a "$LOG_FILE"
+
+E03_ADAPTER="outputs/adapters/runs/sft_v2_e03/adapter"
+E05_ADAPTER="outputs/adapters/runs/dr_grpo_v2_e05_batch_2/latest_checkpoint"
 NUM_GPUS=$(python -c "import torch; print(torch.cuda.device_count())")
 echo "Detected GPUs: $NUM_GPUS" | tee -a "$LOG_FILE"
 
-echo "=== Phase M6: Dr. GRPO v2 (E05) — Resuming from latest_checkpoint_v2_e05 ===" | tee -a "$LOG_FILE"
-mkdir -p outputs/eval_dev /kaggle/working/kaggle_backup/eval_dev
-python -u -m src.train_grpo --config configs/dr_grpo/dr_grpo_v2_e05.yaml --run-id "$RUN_ID" --resume 2>&1 | tee -a "$LOG_FILE"
-upload_log
-
-ADAPTER_DIR=$(find "outputs/${RUN_ID}/checkpoints" -maxdepth 2 -type d -name "checkpoint-*" | sort -V | tail -n 1 || true)
-if [ -z "$ADAPTER_DIR" ]; then
-  ADAPTER_DIR="/kaggle/working/kaggle_backup/${RUN_ID}/latest_checkpoint"
-fi
-echo "Evaluating E05 adapter at: $ADAPTER_DIR" | tee -a "$LOG_FILE"
-
-echo "=== Phase M6: Dev Set Eval (E05, N=300, max_new_tokens=768) ===" | tee -a "$LOG_FILE"
+echo "=== Evaluating E03 on main_test (N=1,306) ===" | tee -a "$LOG_FILE"
 if [ "$NUM_GPUS" -ge 2 ]; then
-  CUDA_VISIBLE_DEVICES=0 python -u -m scripts.eval_dev_set --run-label dr_grpo_v2_e05 --adapter-path "$ADAPTER_DIR" --shard-id 0 --num-shards 2 --output-dir outputs/eval_dev &
-  E0=$!
-  CUDA_VISIBLE_DEVICES=1 python -u -m scripts.eval_dev_set --run-label dr_grpo_v2_e05 --adapter-path "$ADAPTER_DIR" --shard-id 1 --num-shards 2 --output-dir outputs/eval_dev &
-  E1=$!
-  wait "$E0" "$E1"
+  CUDA_VISIBLE_DEVICES=0 python -u -m scripts.eval_v2_main_test --mode greedy --run-label sft_v2_e03 --adapter-path "$E03_ADAPTER" --shard-id 0 --num-shards 2 &
+  P0=$!
+  CUDA_VISIBLE_DEVICES=1 python -u -m scripts.eval_v2_main_test --mode greedy --run-label sft_v2_e03 --adapter-path "$E03_ADAPTER" --shard-id 1 --num-shards 2 &
+  P1=$!
+  wait "$P0" "$P1"
 else
-  python -u -m scripts.eval_dev_set --run-label dr_grpo_v2_e05 --adapter-path "$ADAPTER_DIR" --shard-id 0 --num-shards 1 --output-dir outputs/eval_dev
+  python -u -m scripts.eval_v2_main_test --mode greedy --run-label sft_v2_e03 --adapter-path "$E03_ADAPTER" --shard-id 0 --num-shards 1
 fi
-python -u -m scripts.eval_dev_set --run-label dr_grpo_v2_e05 --merge-only --output-dir outputs/eval_dev 2>&1 | tee -a "$LOG_FILE"
+python -u -m scripts.eval_v2_main_test --mode merge --run-label sft_v2_e03 2>&1 | tee -a "$LOG_FILE"
+upload_all
 
-cp -f outputs/eval_dev/dr_grpo_v2_e05.jsonl /kaggle/working/kaggle_backup/eval_dev/dr_grpo_v2_e05.jsonl || true
-python -c "
-from pathlib import Path
-from huggingface_hub import HfApi
-p = Path('outputs/eval_dev/dr_grpo_v2_e05.jsonl')
-if p.exists():
-    HfApi().upload_file(
-        path_or_fileobj=str(p),
-        path_in_repo='eval_dev/dr_grpo_v2_e05.jsonl',
-        repo_id='tahadhiab/ara-reason-grpo-checkpoints',
-        repo_type='model',
-    )
-" || true
+echo "=== Evaluating E05 on main_test (N=1,306) ===" | tee -a "$LOG_FILE"
+if [ "$NUM_GPUS" -ge 2 ]; then
+  CUDA_VISIBLE_DEVICES=0 python -u -m scripts.eval_v2_main_test --mode greedy --run-label dr_grpo_v2_e05 --adapter-path "$E05_ADAPTER" --shard-id 0 --num-shards 2 &
+  Q0=$!
+  CUDA_VISIBLE_DEVICES=1 python -u -m scripts.eval_v2_main_test --mode greedy --run-label dr_grpo_v2_e05 --adapter-path "$E05_ADAPTER" --shard-id 1 --num-shards 2 &
+  Q1=$!
+  wait "$Q0" "$Q1"
+else
+  python -u -m scripts.eval_v2_main_test --mode greedy --run-label dr_grpo_v2_e05 --adapter-path "$E05_ADAPTER" --shard-id 0 --num-shards 1
+fi
+python -u -m scripts.eval_v2_main_test --mode merge --run-label dr_grpo_v2_e05 2>&1 | tee -a "$LOG_FILE"
+upload_all
 
-echo "=== Phase M6 Complete ===" | tee -a "$LOG_FILE"
+echo "=== Running E05 Maj@8 (N=200 stratified main_test, k=8) ===" | tee -a "$LOG_FILE"
+python -u -m scripts.eval_v2_main_test --mode maj8 --run-label e05_maj8 --adapter-path "$E05_ADAPTER" --maj8-n 200 --maj8-k 8 2>&1 | tee -a "$LOG_FILE"
+upload_all
+
+echo "=== Step 2 Complete ===" | tee -a "$LOG_FILE"
