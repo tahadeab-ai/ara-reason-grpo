@@ -114,3 +114,26 @@ Re-evaluated archived `n=1306` greedy JSONLs from `tahadhiab/ara-reason-qwen3-1.
   - Paired Bootstrap 95% CI (Greedy Acc): **`+10.67 pp` `[+4.99, +17.00]`**
   - McNemar exact test: `b=31 / c=63`, **`p = 0.001261`**
 - **Gate Verdict**: **ALL 4/4 DEV GATES PASSED.** Ready for M4/M5 (`RFT` / `Dr. GRPO`).
+
+## M5 + M6: Reward System v2 & `Dr. GRPO` (`E05`) Dev Set Report (`N=300`)
+
+- **Run IDs**: `dr_grpo_v2_e05_batch_1` (stopped at step 272 due to CUDA assert, `nan_steps=0`) → resumed as `dr_grpo_v2_e05_batch_2` (`step=600`, `stop_reason=completed`, `nan_steps=0`, `active_loss_type=dr_grpo`, `reward_version=v2`).
+- **HF Tag Preserved**: `v1.1.0` tagged on `tahadhiab/ara-reason-qwen3-1.7b-grpo`.
+
+| Metric | `v0.2.0` Baseline (Dev) | `E03` SFT (Dev) | `E05` Dr. GRPO (Dev) | `E05 vs E03` |
+| :--- | ---: | ---: | ---: | ---: |
+| Greedy Accuracy | `48.33%` | `59.00%` | **`63.33%`** | **`+4.33 pp`** |
+| **Joint Arabic-Correct** | `0.00%` | `58.00%` | **`62.67%`** | **`+4.67 pp`** |
+| Arabic Purity | `1.51%` | `99.49%` | **`99.68%`** | **`+0.19 pp`** |
+| Format Compliance | `54.67%` | `99.00%` | `97.67%` | `-1.33 pp` |
+| English Leakage Rate | `54.67%` | `4.67%` | **`3.67%`** | **`-1.00 pp`** |
+| CJK Leakage Rate | `0.00%` | `0.33%` | `0.67%` | `+0.33 pp` |
+| Truncation Rate | `43.67%` | `1.00%` | `2.33%` | `+1.33 pp` |
+| Mean Think Words / Chars | `377.64 / 1931.99` | `78.95 / 404.42` | `91.34 / 468.34` | `+12.39 / +63.91` |
+| Spearman `rho` (`p`) | `-0.7282` (`8.10e-51`) | `-0.3239` (`9.35e-09`) | `-0.3528` (`3.22e-10`) | `-0.0289` |
+
+- **Paired Statistical Tests (`N=300`, 2,000 bootstrap samples, `seed=42`)**:
+  - `E05 vs E03` (Greedy Accuracy): `+4.33 pp`, 95% CI `[-0.33, +9.34]`, McNemar `b=22 / c=35`, `p = 0.1112`.
+  - `E05 vs E03` (Joint Arabic-Correct): `+4.67 pp`, 95% CI `[-0.33, +9.67]`, McNemar `b=22 / c=36`, `p = 0.0869`.
+  - `E05 vs Baseline` (Greedy Accuracy): `+15.00 pp`, 95% CI `[+9.33, +21.00]`, McNemar `b=23 / c=68`, `p = 2.522e-6`.
+  - `E05 vs Baseline` (Joint Arabic-Correct): `+62.67 pp`, 95% CI `[+56.99, +68.33]`, McNemar `b=0 / c=188`, `p = 5.098e-57`.
