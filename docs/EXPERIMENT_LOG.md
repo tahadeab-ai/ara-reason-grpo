@@ -137,3 +137,31 @@ Re-evaluated archived `n=1306` greedy JSONLs from `tahadhiab/ara-reason-qwen3-1.
   - `E05 vs E03` (Joint Arabic-Correct): `+4.67 pp`, 95% CI `[-0.33, +9.67]`, McNemar `b=22 / c=36`, `p = 0.0869`.
   - `E05 vs Baseline` (Greedy Accuracy): `+15.00 pp`, 95% CI `[+9.33, +21.00]`, McNemar `b=23 / c=68`, `p = 2.522e-6`.
   - `E05 vs Baseline` (Joint Arabic-Correct): `+62.67 pp`, 95% CI `[+56.99, +68.33]`, McNemar `b=0 / c=188`, `p = 5.098e-57`.
+
+## M9: Final Unseen `main_test` (`N=1,306`) 5-Way Ablation & `Maj@8` (`N=200`)
+
+| Model | Greedy Accuracy | Joint Arabic-Correct | Format Compliance | Arabic Purity | English Leakage* | CJK Leakage | Truncation Rate | Mean Think Words |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `v0.2.0` Baseline | `37.83%` | `0.00%` | `19.91%` | `0.96%` | `19.91%` | `0.23%` | `55.59%` | `280.9` |
+| `v1.0.0` GRPO-Only | `53.06%` | `0.00%` | `70.29%` | `1.35%` | `70.29%` | `0.08%` | `29.25%` | `228.5` |
+| `v1.1.0` Short-SFT+GRPO | `38.97%` | `38.82%` | `98.85%` | **`99.85%`** | **`0.92%`** | **`0.08%`** | `1.15%` | `45.5` |
+| `v2.0-E03` Long-CoT SFT | `52.83%` | `52.37%` | `98.09%` | `99.64%` | `4.82%` | `0.38%` | `1.91%` | `80.7` |
+| **`v2.0-E05` Dr. GRPO** | **`58.50%`** | **`58.12%`** | **`99.31%`** | `99.66%` | `4.52%` | `0.23%` | **`0.69%`** | `93.3` |
+
+*\*`<think>`-only English leakage is bounded by Format Compliance for `v0.2.0` (`19.91%`) and `v1.0.0` (`70.29%`). Note: `v0.2.0`/`v1.0.0`/`v1.1.0` `main_test` runs used `max_new_tokens=512`, whereas `v2.0-E03`/`E05` used `max_new_tokens=768`.*
+
+- **Paired Statistical Tests on `main_test` (`N=1,306`, 2,000 bootstrap samples, `seed=42`)**:
+  - `E05 vs E03` (Greedy): **`+5.67 pp`** `[+3.37, +7.96]`, `b=84 / c=158`, **`p = 2.27e-06`**.
+  - `E05 vs E03` (Joint Arabic-Correct): **`+5.74 pp`** `[+3.37, +8.12]`, `b=86 / c=161`, **`p = 2.103e-06`**.
+  - `E05 vs v1.1.0` (Greedy): **`+19.53 pp`** `[+16.69, +22.21]`, `b=75 / c=330`, **`p = 3.036e-39`**.
+  - `E05 vs v1.1.0` (Joint Arabic-Correct): **`+19.30 pp`** `[+16.46, +22.05]`, `b=75 / c=327`, **`p = 1.315e-38`**.
+  - `E05 vs v1.0.0` (Greedy): **`+5.44 pp`** `[+2.60, +8.35]`, `b=143 / c=214`, **`p = 0.0002024`**.
+  - `E05 vs v1.0.0` (Joint Arabic-Correct): **`+58.12 pp`** `[+55.28, +60.80]`, `b=0 / c=759`, **`p = 6.596e-229`**.
+  - `E05 vs v0.2.0` (Greedy): **`+20.67 pp`** `[+17.69, +23.58]`, `b=80 / c=350`, **`p = 2.421e-41`**.
+  - `E05 vs v0.2.0` (Joint Arabic-Correct): **`+58.12 pp`** `[+55.28, +60.80]`, `b=0 / c=759`, **`p = 6.596e-229`**.
+- **Spearman (`think` words vs correctness)**:
+  - `E03`: `rho = -0.1989` (`p = 4.082e-13`)
+  - `E05`: `rho = -0.2964` (`p = 6.867e-28`)
+- **Test-Time Scaling (`E05 Maj@8`, `N=200` stratified `main_test`, `k=8`, `T=0.7`, `top_p=0.95`)**:
+  - `Pass@8`: **`86.50%`** (`joint_pass@8`: **`86.50%`**)
+  - `Maj@8`: **`69.50%`** (`+11.00 pp` over greedy `58.50%`; note `joint_maj@8` reported by the script reflects post-filtered Arabic-correct consensus `86.50%`).
