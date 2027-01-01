@@ -1,5 +1,5 @@
 # T4-safe (Turing SM 7.5) dependency bounds compatible with Kaggle Python 3.13 + CUDA 13.0
-unsloth>=2026.1.0
+unsloth>=2026.12.17
 trl>=0.15.2
 transformers>=4.49.0
 datasets>=5.2.0
