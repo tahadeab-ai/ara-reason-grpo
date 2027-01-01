@@ -25,6 +25,17 @@ Arabic mathematical reasoning with **SFT Cold-Start + Language-Gated GRPO** on `
 - **`v1.0.0` (GRPO-Only)**: Raised accuracy from `37.83%` to `53.06%` (`+15.24 pp`), but `Qwen3-1.7B` kept its English `<think>` prior (`0.94%` Arabic purity, `70.29%` English leakage inside `<think>`).
 - **`v1.1.0` (SFT Cold-Start + Language-Gated GRPO)**: Added a 400-example Arabic CoT SFT warmup (`src/sft_coldstart.py`) plus Arabic-gated correctness (`2.0` if Arabic ratio `>= 0.70`, else `0.8`) and `arabic_consistency_reward` weight `1.0`. This achieved **98.61% Arabic Purity** inside `<think>` and **98.85% Format Compliance** (`0.92%` English leakage).
 
+### Training Pipeline Comparison (`v1.0.0` vs `v1.1.0`)
+
+```mermaid
+flowchart LR
+    Base["Qwen3-1.7B Base (4-bit QLoRA)"] --> V10["v1.0.0: GRPO-Only (53.06% Acc / 0.94% AR)"]
+    Base --> SFT["400-Example Arabic CoT SFT Cold-Start"]
+    SFT --> V11["v1.1.0: Language-Gated GRPO (38.97% Acc / 98.61% AR)"]
+    V10 --> GGUF["GGUF Export (Q4_K_M / Q8_0)"]
+    V11 --> GGUF
+```
+
 ## Which Release Should I Use?
 
 | Release | Math accuracy | Arabic purity | Choose this for | Checkpoint and GGUF downloads |
@@ -110,3 +121,7 @@ ruff check . && pytest -v
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for third-party model and dataset attributions.
+
+---
+
+**Author:** Taha Dhiab (`tahadeab60@gmail.com`) · [GitHub](https://github.com/tahadeab-ai) · [Hugging Face](https://huggingface.co/tahadhiab) · [LinkedIn](https://www.linkedin.com/in/taha-dhiab)
