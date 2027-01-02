@@ -28,12 +28,20 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          python -m src.build_report --hf-repo tahadhiab/ara-reason-grpo-checkpoints
+          if [ -n "$HF_TOKEN" ]; then
+            python -m src.build_report --hf-repo tahadhiab/ara-reason-grpo-checkpoints
+          else
+            echo "::notice::HF_TOKEN secret not set; skipping private checkpoint download and verifying committed release charts."
+            test -f docs/assets/ablation_5way_v2.png
+            test -f docs/assets/dr_grpo_v2_curves.png
+            test -f docs/assets/maj8_scaling_v2.png
+          fi
 
       - name: Upload report artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: evaluation-report
+          if-no-files-found: warn
           path: |
             docs/assets/*.png
             outputs/HF_MODEL_CARD.md

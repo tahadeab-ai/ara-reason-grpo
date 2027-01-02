@@ -1,14 +1,22 @@
-"""Gradio CPU demo for tahadhiab/ara-reason-qwen3-1.7b-grpo (Q4_K_M GGUF)."""
+"""Gradio ZeroGPU demo for tahadhiab/ara-reason-qwen3-1.7b-grpo (v2.0.0)."""
 
 from __future__ import annotations
 
 import html
 import re
-from functools import lru_cache
+from collections.abc import Callable
 from typing import Any
 
 MODEL_REPO_ID = "tahadhiab/ara-reason-qwen3-1.7b-grpo"
-GGUF_FILENAME = "ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf"
+GGUF_FILENAME = "Qwen3-1.7B.Q4_K_M.gguf"
+GGUF_Q4_URL = (
+    "https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/"
+    "resolve/v2.0.0/Qwen3-1.7B.Q4_K_M.gguf"
+)
+GGUF_Q8_URL = (
+    "https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/"
+    "resolve/v2.0.0/Qwen3-1.7B.Q8_0.gguf"
+)
 
 ARABIC_SYSTEM_PROMPT = (
     "أنت مساعد ذكي متخصص في حل المسائل الرياضية. "
@@ -38,6 +46,17 @@ EXAMPLES = [
 _THINK_RE = re.compile(r"<think>(.*?)</think>", re.DOTALL)
 _ANSWER_RE = re.compile(r"<answer>(.*?)</answer>", re.DOTALL)
 _DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
+
+_MODEL_CACHE: dict[str, Any] = {}
+
+try:
+    import spaces as _spaces
+
+    _gpu_decorator = _spaces.GPU(duration=30)
+except ImportError:
+
+    def _gpu_decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+        return fn
 
 
 def build_qwen3_prompt(question: str) -> str:
@@ -87,8 +106,8 @@ def format_rtl_think_html(think_text: str) -> str:
     safe = html.escape(think_text or "لم يتم إنتاج خطوات تفكير.").replace("\n", "<br>")
     return (
         '<div dir="rtl" style="text-align:right; font-family: system-ui, sans-serif; '
-        'line-height: 1.8; padding: 12px; background: #f8fafc; border-radius: 8px; '
-        'border: 1px solid #e2e8f0; color: #0f172a;">'
+        'line-height: 1.9; padding: 14px; background: #f8fafc; border-radius: 10px; '
+        'border: 1px solid #cbd5e1; color: #0f172a; font-size: 1.02rem;">'
         f"{safe}</div>"
     )
 
@@ -104,44 +123,66 @@ def format_rtl_answer_html(answer_text: str) -> str:
     )
 
 
-@lru_cache(maxsize=1)
-def get_llm() -> Any:
-    """Download Q4_K_M GGUF from HF Hub and initialize llama-cpp-python on CPU."""
-    from huggingface_hub import hf_hub_download
-    from llama_cpp import Llama
+def _get_model_and_tokenizer() -> tuple[Any, Any]:
+    """Lazy-load merged Qwen3-1.7B weights in bfloat16 (called inside @spaces.GPU)."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    model_path = hf_hub_download(repo_id=MODEL_REPO_ID, filename=GGUF_FILENAME)
-    return Llama(
-        model_path=model_path,
-        n_ctx=2048,
-        n_threads=2,
-        verbose=False,
-    )
+    if "model" not in _MODEL_CACHE:
+        tokenizer = AutoTokenizer.from_pretrained(MODEL_REPO_ID)
+        model = AutoModelForCausalLM.from_pretrained(
+            MODEL_REPO_ID,
+            torch_dtype=torch.bfloat16,
+        )
+        model.to("cuda")
+        model.eval()
+        _MODEL_CACHE["tokenizer"] = tokenizer
+        _MODEL_CACHE["model"] = model
+    else:
+        model = _MODEL_CACHE["model"]
+        if next(model.parameters()).device.type != "cuda":
+            model.to("cuda")
+    return _MODEL_CACHE["tokenizer"], _MODEL_CACHE["model"]
 
 
+@_gpu_decorator
 def solve_arabic_math(
     question: str,
-    max_tokens: int = 512,
+    max_tokens: int = 768,
     temperature: float = 0.2,
 ) -> tuple[str, str, str]:
-    """Run GGUF inference and return (answer_html, think_html, stats_md)."""
+    """Run ZeroGPU inference and return (answer_html, think_html, stats_md)."""
+    import torch
+
     if not question or not question.strip():
         return (
             format_rtl_answer_html("الرجاء إدخال مسألة رياضية."),
             format_rtl_think_html(""),
-            "**Arabic Purity (`<think>`):** 0.0% | **Tokens:** 0",
+            "**Arabic Purity (`<think>`):** 0.0% | **Completion Tokens:** 0",
         )
 
-    llm = get_llm()
+    tokenizer, model = _get_model_and_tokenizer()
     prompt = build_qwen3_prompt(question)
-    resp = llm(
-        prompt,
-        max_tokens=int(max_tokens),
-        temperature=float(temperature),
-        stop=["<|im_end|>", "<|endoftext|>"],
-    )
-    raw_text = resp["choices"][0]["text"]
-    completion_tokens = int(resp.get("usage", {}).get("completion_tokens", len(raw_text.split())))
+    inputs = tokenizer(prompt, return_tensors="pt").to("cuda")
+    input_len = inputs["input_ids"].shape[1]
+
+    do_sample = float(temperature) > 0.0
+    gen_kwargs: dict[str, Any] = {
+        "max_new_tokens": int(max_tokens),
+        "do_sample": do_sample,
+        "eos_token_id": tokenizer.eos_token_id,
+        "pad_token_id": tokenizer.pad_token_id or tokenizer.eos_token_id,
+    }
+    if do_sample:
+        gen_kwargs["temperature"] = float(temperature)
+        gen_kwargs["top_p"] = 0.9
+
+    with torch.inference_mode():
+        output_ids = model.generate(**inputs, **gen_kwargs)
+
+    new_tokens = output_ids[0][input_len:]
+    completion_tokens = int(new_tokens.shape[0])
+    raw_text = tokenizer.decode(new_tokens, skip_special_tokens=True)
     parsed = parse_reasoning_output(raw_text)
 
     stats_md = (
@@ -156,49 +197,89 @@ def solve_arabic_math(
 
 
 def build_demo() -> Any:
-    """Construct the Gradio Blocks interface."""
+    """Construct the bilingual Arabic/English Gradio Blocks interface."""
     import gradio as gr
 
-    with gr.Blocks(title="Ara-Reason Qwen3-1.7B GRPO (Arabic Math)") as demo:
-        header_md = (
-            "# 🧮 Ara-Reason Qwen3-1.7B (`v1.1.0`) — Arabic Mathematical Reasoning\n"
-            "Interactive CPU demo running **`ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf`** "
-            "(`1.11 GB`) via `llama-cpp-python`.\n\n"
-            "- **GitHub**: [tahadeab-ai/ara-reason-grpo]"
-            "(https://github.com/tahadeab-ai/ara-reason-grpo) | "
-            "**HF Model**: [tahadhiab/ara-reason-qwen3-1.7b-grpo]"
-            "(https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo) | "
-            "**License**: Apache-2.0\n\n"
-            "| Model | Accuracy (`N=1,306`) | Format | Arabic Purity | English Leak |\n"
-            "| --- | --- | --- | --- | --- |\n"
-            "| Baseline `v0.2.0` | 37.83% | 19.91% | 0.19% | 19.91% |\n"
-            "| GRPO-Only `v1.0.0` | 53.06% | 70.29% | 0.94% | 70.29% |\n"
-            "| **SFT+Arabic-GRPO `v1.1.0`** | **38.97%** | **98.85%** | **98.61%** | **0.92%** |"
+    with gr.Blocks(
+        title="Ara-Reason Qwen3-1.7B Dr. GRPO v2.0.0 (Arabic Math)",
+        theme=gr.themes.Soft(),
+    ) as demo:
+        gr.Markdown(
+            "# 🧮 Ara-Reason Qwen3-1.7B (`v2.0.0`) — Arabic Mathematical Reasoning\n"
+            "Live **ZeroGPU** demo running merged `bfloat16` weights of "
+            "[`tahadhiab/ara-reason-qwen3-1.7b-grpo`]"
+            "(https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo) "
+            "(`Qwen3ForCausalLM`, verified Arabic CoT SFT `E03` + **Dr. GRPO `E05`**).\n\n"
+            "أدخل مسألة رياضية بالعربية لعرض خطوات التفكير المنطقي (`<think>`) "
+            "منفصلةً عن الإجابة النهائية (`<answer>`).\n\n"
+            "| Model | Greedy Acc (`N=1,306`) | Joint AR-Correct | Format | "
+            "Arabic Purity | Eng Leak* | Truncation |\n"
+            "| --- | :---: | :---: | :---: | :---: | :---: | :---: |\n"
+            "| Baseline `v0.2.0` | 37.83% | 0.00% | 19.91% | 0.96% | 19.91% | 55.59% |\n"
+            "| GRPO-Only `v1.0.0` | 53.06% | 0.00% | 70.29% | 1.35% | 70.29% | 29.25% |\n"
+            "| Short-SFT+GRPO `v1.1.0` | 38.97% | 38.82% | 98.85% | **99.85%** | **0.92%** "
+            "| 1.15% |\n"
+            "| Long-CoT SFT `v2.0-E03` | 52.83% | 52.37% | 98.09% | 99.64% | 4.82% | 1.91% |\n"
+            "| **Dr. GRPO `v2.0-E05`** | **58.50%** | **58.12%** | **99.31%** | 99.66% "
+            "| 4.52% | **0.69%** |\n\n"
+            "**Test-Time Scaling (`N=200`, `k=8`, `T=0.7`, `top_p=0.95`):** "
+            "**`Maj@8 = 69.50%`** (`+11.00 pp`) · **`Pass@8 = 86.50%`**\n\n"
+            "*\\*`<think>`-only English leakage is bounded by Format Compliance for "
+            "`v0.2.0` (`19.91%`) and `v1.0.0` (`70.29%`). Historical `v0.2.0`/`v1.0.0`/`v1.1.0` "
+            "runs used `max_new_tokens=512`; `v2.0-E03`/`E05` used `768`. "
+            "Matched `768`-token Dev Set (`N=300`): `E05` beats Baseline by `+15.00 pp` Greedy "
+            "(`p=2.522e-6`) and `+62.67 pp` Joint (`p=5.098e-57`).*"
         )
-        gr.Markdown(header_md)
 
         with gr.Row():
             question_box = gr.Textbox(
-                label="المسألة الرياضية (Arabic Math Problem)",
+                label="المسألة الرياضية / Arabic Math Problem",
                 placeholder="اكتب مسألة رياضية بالعربية...",
                 lines=3,
                 rtl=True,
             )
 
         with gr.Row():
-            max_tokens_slider = gr.Slider(128, 1024, value=512, step=64, label="Max Tokens")
-            temp_slider = gr.Slider(0.0, 1.0, value=0.2, step=0.1, label="Temperature")
+            max_tokens_slider = gr.Slider(
+                minimum=128,
+                maximum=1024,
+                value=768,
+                step=64,
+                label="Max New Tokens / الحد الأقصى للرموز",
+            )
+            temp_slider = gr.Slider(
+                minimum=0.0,
+                maximum=1.0,
+                value=0.2,
+                step=0.1,
+                label="Temperature / درجة الحرارة",
+            )
             solve_btn = gr.Button("حل المسألة (Solve)", variant="primary")
 
-        answer_out = gr.HTML(label="الإجابة النهائية <answer>")
+        answer_out = gr.HTML(label="الإجابة النهائية / Final Answer <answer>")
         stats_out = gr.Markdown("**Arabic Purity (`<think>`):** — | **Completion Tokens:** —")
-        with gr.Accordion("خطوات التفكير المنطقي <think>", open=True):
+        with gr.Accordion("خطوات التفكير المنطقي / Step-by-Step Reasoning <think>", open=True):
             think_out = gr.HTML()
 
         gr.Examples(
             examples=EXAMPLES,
             inputs=[question_box],
-            label="أمثلة سريعة (One-Click Examples)",
+            label="أمثلة سريعة / One-Click Arabic Examples",
+        )
+
+        gr.Markdown(
+            "---\n"
+            "**Local Inference (Ollama / `llama.cpp`):** "
+            f"[`Qwen3-1.7B.Q4_K_M.gguf` (1.11 GB)]({GGUF_Q4_URL}) · "
+            f"[`Qwen3-1.7B.Q8_0.gguf` (1.83 GB)]({GGUF_Q8_URL}) · "
+            "[HF Model (`v2.0.0`)](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo) · "
+            "[Archived `v1.1.0`](https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/tree/v1.1.0)\n\n"
+            "**Release & Paper:** "
+            "[GitHub Release `v2.0.0`]"
+            "(https://github.com/tahadeab-ai/ara-reason-grpo/releases/tag/v2.0.0) · "
+            "[github.com/tahadeab-ai/ara-reason-grpo]"
+            "(https://github.com/tahadeab-ai/ara-reason-grpo) · "
+            "**Author:** Taha Mohammed Mohammed Saleh Dhiab (`tahadeab60@gmail.com`)"
         )
 
         solve_btn.click(
