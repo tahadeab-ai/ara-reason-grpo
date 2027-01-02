@@ -12,5 +12,5 @@
 4. **Residual Code-Switching:**  
    While `E05` achieves `99.66%` Arabic letter purity inside `<think>`, `4.52%` of `main_test` outputs still contain at least one 3+ letter English prose word and `0.23%` contain CJK characters.
 
-5. **Quantization Regression:**  
-   Quantized GGUF (`Q4_K_M`, `Q8_0`) export and Dev Set regression benchmarking run separately in Step 3 on Kaggle.
+5. **Quantization Regression (Pending `v2.0.1`):**  
+   `v2.0.0` `Q4_K_M` (`1,107,415,360` bytes) and `Q8_0` (`1,834,426,976` bytes) GGUFs are exported and verified by SHA-256, but a dedicated `FP16` vs `Q8_0` vs `Q4_K_M` accuracy regression benchmark on the Dev Set was not executed in Kernel v34 and is planned as a `v2.0.1` follow-up evaluation.

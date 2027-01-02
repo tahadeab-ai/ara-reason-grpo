@@ -58,6 +58,13 @@ On the unseen `main_test` split (`N = 1,306`), `v2.0-E05` achieves **`58.50%` Gr
 - **Dr. GRPO (`E05`):** 600 steps initialized from `runs/sft_v2_e03/adapter`, `loss_type = "dr_grpo"`, `lr = 5e-6`, `lora_rank = 16`, `lora_alpha = 32`, `num_generations = 6`, `beta = 0.0`, `nan_steps = 0`.
 - **Reward v2 weights:** `correctness_v2` (`3.0`), `arabic_quality_v2` (`0.60`, math-variable exemption, `-0.30`/English prose word), `format_v2` (`0.20`), `verified_steps_v2` (`0.40`), `repetition_penalty_v2` (`-0.15`), `truncation_penalty_v2` (`-0.25`). No direct length bonus.
 
+## Quantization & Deployment (`v2.0.0`)
+
+- `model.safetensors`: Merged `FP16` weights on `tahadhiab/ara-reason-qwen3-1.7b-grpo`.
+- `Qwen3-1.7B.Q4_K_M.gguf`: `1,107,415,360` bytes (SHA-256: `36f871c22bee5e7ad8d5bf9ef2baae8c3ad8414166a5b9f4db41faf77cb6cd89`).
+- `Qwen3-1.7B.Q8_0.gguf`: `1,834,426,976` bytes (SHA-256: `7845c0096a3dbf07d6d94b4e614a693d2ef61105a1b6bbef34193bdee2814241`).
+- **Quantization Regression Benchmark:** `FP16` vs `Q8_0` vs `Q4_K_M` Dev Set accuracy regression was not executed in export Kernel v34 and is pending a dedicated follow-up evaluation (`v2.0.1`).
+
 ## Limitations
 
-See [`research/LIMITATIONS.md`](LIMITATIONS.md) for full details on token-budget disclosure, single-benchmark scope (`IFM/Arabic-gsm8k_verified`), residual `4.52%` English leakage, and causal modesty around the observed language–reasoning trade-off.
+See [`research/LIMITATIONS.md`](LIMITATIONS.md) for full details on token-budget disclosure, pending quantization regression (`v2.0.1`), single-benchmark scope (`IFM/Arabic-gsm8k_verified`), residual `4.52%` English leakage, and causal modesty around the observed language–reasoning trade-off.

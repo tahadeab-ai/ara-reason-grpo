@@ -1,4 +1,4 @@
-FROM ./ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf
+FROM ./Qwen3-1.7B.Q4_K_M.gguf
 
 TEMPLATE """{{- if .System }}<|im_start|>system
 {{ .System }}<|im_end|>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ara-Reason Qwen3-1.7B (v1.1.0) — Arabic Mathematical Reasoning</title>
+  <title>Ara-Reason Qwen3-1.7B (v2.0.0) — Arabic Mathematical Reasoning</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -72,122 +72,16 @@
       margin-bottom: 24px;
     }
     h2 { margin: 0 0 14px; font-size: 1.25rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-    th, td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-weight: 600; }
     .charts {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 16px;
       margin-top: 18px;
     }
-    .charts img {
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #fff;
-    }
-    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .btn {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-    .btn.active { background: var(--green); color: #052e16; border-color: var(--green); }
-    .ex-card {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .ex-meta {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-    .rtl-box {
-      direction: rtl;
-      text-align: right;
-      font-size: 1.02rem;
-      line-height: 1.8;
-    }
-    .question-box {
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 8px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-    }
-    .compare-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 12px;
-    }
-    .side-col {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-    .side-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 0.86rem;
-      font-weight: 700;
-    }
-    .badge {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
-    .badge-ok { background: var(--green-bg); color: var(--green); }
-    .badge-err { background: var(--red-bg); color: var(--red); }
-    .ans-badge {
-      display: inline-block;
-      margin: 6px 0;
-      padding: 4px 10px;
-      border-radius: 6px;
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      color: #6ee7b7;
-      font-weight: 700;
-      font-size: 0.88rem;
-    }
-    details { margin-top: 8px; }
-    summary {
-      cursor: pointer;
-      color: var(--blue);
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .think-content {
-      margin-top: 8px;
-      padding: 10px;
-      border-radius: 8px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      font-size: 0.88rem;
-      white-space: pre-wrap;
-      max-height: 240px;
-      overflow-y: auto;
-    }
+    .charts img { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
     .cmd-block {
       position: relative;
       background: var(--card-2);
@@ -216,120 +110,128 @@
 <body>
   <div class="container">
     <header>
-      <h1>🧮 Ara-Reason Qwen3-1.7B (<code>v1.1.0</code>)</h1>
+      <h1>Ara-Reason Qwen3-1.7B (<code>v2.0.0</code>)</h1>
       <p class="subtitle">
-        True Arabic <code>&lt;think&gt;</code> Mathematical Reasoning via SFT Cold-Start + Language-Gated GRPO on
+        Mitigating the Observed Language–Reasoning Trade-off via Verified Arabic CoT SFT (<code>E03</code>) +
+        <strong>Dr. GRPO (<code>E05</code>)</strong> with Reward System v2 on
         <code>IFM/Arabic-gsm8k_verified</code> (N = 1,306, Apache-2.0).
       </p>
       <div class="pill-row">
-        <a class="pill" href="https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo" target="_blank">🤗 HF Model &amp; GGUF (1.11 GB)</a>
-        <a class="pill" href="https://github.com/tahadeab-ai/ara-reason-grpo" target="_blank">💻 GitHub Repository</a>
-        <a class="pill" href="https://github.com/tahadeab-ai/ara-reason-grpo/releases/tag/v1.1.0" target="_blank">🏷️ Release v1.1.0</a>
-        <span class="pill">⚖️ Apache License 2.0</span>
+        <a class="pill" href="https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo" target="_blank">HF Model &amp; GGUF (Q4_K_M / Q8_0)</a>
+        <a class="pill" href="https://github.com/tahadeab-ai/ara-reason-grpo" target="_blank">GitHub Repository</a>
+        <a class="pill" href="https://github.com/tahadeab-ai/ara-reason-grpo/releases/tag/v2.0.0" target="_blank">Release v2.0.0</a>
+        <a class="pill" href="https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/tree/v1.1.0" target="_blank">Archived v1.1.0</a>
+        <span class="pill">Apache License 2.0</span>
       </div>
     </header>
 
     <div class="kpi-grid">
       <div class="kpi">
+        <div class="kpi-label">Greedy Accuracy (N=1,306)</div>
+        <div class="kpi-value">58.50%</div>
+        <div class="kpi-delta">+19.53 pp vs v1.1.0 (p = 3.036e-39)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Joint Arabic-Correct</div>
+        <div class="kpi-value">58.12%</div>
+        <div class="kpi-delta">+5.74 pp vs E03 SFT (p = 2.103e-06)</div>
+      </div>
+      <div class="kpi">
         <div class="kpi-label">Arabic Purity (&lt;think&gt;)</div>
-        <div class="kpi-value">98.61%</div>
-        <div class="kpi-delta">+98.42 pp vs Baseline (0.19%)</div>
+        <div class="kpi-value">99.66%</div>
+        <div class="kpi-delta">Format: 99.31% | Truncation: 0.69%</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Format Compliance</div>
-        <div class="kpi-value">98.85%</div>
-        <div class="kpi-delta">+78.94 pp vs Baseline (19.91%)</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">English Leakage (&lt;think&gt;)</div>
-        <div class="kpi-value">0.92%</div>
-        <div class="kpi-delta">-69.37 pp vs GRPO-Only v1.0.0 (70.29%)</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Q4_K_M GGUF Footprint</div>
-        <div class="kpi-value">1.11 GB</div>
-        <div class="kpi-delta">Offline CPU / Android Termux ready</div>
+        <div class="kpi-label">Maj@8 / Pass@8 (N=200)</div>
+        <div class="kpi-value">69.5% / 86.5%</div>
+        <div class="kpi-delta">Q4_K_M GGUF: 1.11 GB (Apache-2.0)</div>
       </div>
     </div>
 
     <section class="section">
-      <h2>3-Way Ablation Summary (<code>IFM/Arabic-gsm8k_verified</code>, N = 1,306)</h2>
+      <h2>5-Way Ablation Summary (<code>IFM/Arabic-gsm8k_verified</code>, N = 1,306)</h2>
       <table>
         <thead>
           <tr>
-            <th>Metric</th>
-            <th>Baseline (<code>v0.2.0</code>)</th>
-            <th>GRPO-Only (<code>v1.0.0</code>)</th>
-            <th>SFT+Arabic-GRPO (<code>v1.1.0</code>)</th>
-            <th>Delta (<code>v1.1</code> vs <code>v0.2</code>)</th>
+            <th>Model</th>
+            <th>Greedy Acc</th>
+            <th>Joint AR-Correct</th>
+            <th>Format</th>
+            <th>Arabic Purity</th>
+            <th>Eng Leakage*</th>
+            <th>Truncation</th>
+            <th>Mean Words</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Accuracy (95% CI)</strong></td>
-            <td>37.83% [35.07%, 40.51%]</td>
-            <td>53.06% [50.54%, 55.59%]</td>
-            <td><strong>38.97%</strong> [36.22%, 41.65%]</td>
-            <td><strong>+1.15 pp</strong></td>
-          </tr>
-          <tr>
-            <td><strong>Format Compliance</strong></td>
+            <td>Baseline (<code>v0.2.0</code>)</td>
+            <td>37.83%</td>
+            <td>0.00%</td>
             <td>19.91%</td>
-            <td>70.29%</td>
-            <td><strong>98.85%</strong></td>
-            <td><strong>+78.94 pp</strong></td>
-          </tr>
-          <tr>
-            <td><strong>Arabic Purity (&lt;think&gt;)</strong></td>
-            <td>0.19%</td>
-            <td>0.94%</td>
-            <td><strong>98.61%</strong></td>
-            <td><strong>+98.42 pp</strong></td>
-          </tr>
-          <tr>
-            <td><strong>English Leakage (&lt;think&gt;)</strong></td>
+            <td>0.96%</td>
             <td>19.91%</td>
+            <td>55.59%</td>
+            <td>280.9</td>
+          </tr>
+          <tr>
+            <td>GRPO-Only (<code>v1.0.0</code>)</td>
+            <td>53.06%</td>
+            <td>0.00%</td>
             <td>70.29%</td>
+            <td>1.35%</td>
+            <td>70.29%</td>
+            <td>29.25%</td>
+            <td>228.5</td>
+          </tr>
+          <tr>
+            <td>Short-SFT+GRPO (<code>v1.1.0</code>)</td>
+            <td>38.97%</td>
+            <td>38.82%</td>
+            <td>98.85%</td>
+            <td><strong>99.85%</strong></td>
             <td><strong>0.92%</strong></td>
-            <td><strong>-18.99 pp</strong></td>
+            <td>1.15%</td>
+            <td>45.5</td>
           </tr>
           <tr>
-            <td><strong>CJK Leakage (&lt;think&gt;)</strong></td>
-            <td>0.00%</td>
-            <td>0.00%</td>
-            <td><strong>0.08%</strong></td>
-            <td><strong>+0.08 pp</strong></td>
+            <td>Long-CoT SFT (<code>v2.0-E03</code>)</td>
+            <td>52.83%</td>
+            <td>52.37%</td>
+            <td>98.09%</td>
+            <td>99.64%</td>
+            <td>4.82%</td>
+            <td>1.91%</td>
+            <td>80.7</td>
           </tr>
           <tr>
-            <td><strong>Mean &lt;think&gt; Length</strong></td>
-            <td>231.5 chars</td>
-            <td>637.0 chars</td>
-            <td><strong>199.4 chars</strong></td>
-            <td><strong>-32.1 chars</strong></td>
+            <td><strong>Dr. GRPO (<code>v2.0-E05</code>)</strong></td>
+            <td><strong>58.50%</strong></td>
+            <td><strong>58.12%</strong></td>
+            <td><strong>99.31%</strong></td>
+            <td>99.66%</td>
+            <td>4.52%</td>
+            <td><strong>0.69%</strong></td>
+            <td>93.3</td>
           </tr>
         </tbody>
       </table>
+      <p style="font-size:0.78rem;color:var(--muted);margin-top:10px;">
+        *<code>&lt;think&gt;</code>-only English leakage is bounded by Format Compliance for <code>v0.2.0</code> (19.91%) and <code>v1.0.0</code> (70.29%).
+        Historical <code>v0.2.0</code>/<code>v1.0.0</code>/<code>v1.1.0</code> runs used <code>max_new_tokens=512</code>; <code>v2.0-E03</code>/<code>E05</code> used <code>768</code>.
+        On the matched <code>768</code>-token Dev Set (N=300), <code>E05</code> beats Baseline by +15.00 pp Greedy (<code>p=2.522e-6</code>) and +62.67 pp Joint (<code>p=5.098e-57</code>).
+      </p>
       <div class="charts">
-        <img src="https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/main/docs/assets/reward_curves_v1_1.png" alt="v1.1.0 GRPO Training Reward Curves" />
-        <img src="https://huggingface.co/tahadhiab/ara-reason-qwen3-1.7b-grpo/resolve/main/docs/assets/ablation_3way.png" alt="3-Way Ablation Comparison" />
+        <img src="https://github.com/tahadeab-ai/ara-reason-grpo/releases/download/v2.0.0/ablation_5way_v2.png" alt="5-Way Ablation Comparison" />
+        <img src="https://github.com/tahadeab-ai/ara-reason-grpo/releases/download/v2.0.0/dr_grpo_v2_curves.png" alt="E05 Dr. GRPO v2 Training Curves" />
+        <img src="https://github.com/tahadeab-ai/ara-reason-grpo/releases/download/v2.0.0/maj8_scaling_v2.png" alt="E05 Maj@8 Test-Time Scaling" />
       </div>
     </section>
 
     <section class="section">
-      <h2>Interactive 3-Way Example Switcher (10 Real <code>main_test</code> Problems)</h2>
-      <div class="filter-bar">
-        <button class="btn active" data-filter="all">All (10)</button>
-        <button class="btn" data-filter="improved">Improved vs Baseline (4)</button>
-        <button class="btn" data-filter="purity_shift">Arabic Purity Shift (4)</button>
-        <button class="btn" data-filter="failure">Failure Cases (2)</button>
-      </div>
-      <div id="examples-root">Loading archived evaluation examples...</div>
-    </section>
-
-    <section class="section">
-      <h2>Run Locally (Ollama, llama.cpp, or Local Gradio)</h2>
+      <h2>Run Locally (Ollama &amp; <code>llama.cpp</code>)</h2>
       <p style="color: var(--muted); margin-top: 0;">
-        Use <code>v1.1.0</code> for pure Modern Standard Arabic <code>&lt;think&gt;</code> reasoning (98.61% purity) or <code>v1.0.0</code> for maximum accuracy (53.06%, English <code>&lt;think&gt;</code>).
+        Download <code>Qwen3-1.7B.Q4_K_M.gguf</code> (1.11 GB) or <code>Qwen3-1.7B.Q8_0.gguf</code> (1.83 GB) from Hugging Face <code>v2.0.0</code>.
       </p>
       <div class="cmd-block">
         <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
@@ -337,96 +239,17 @@
       </div>
       <div class="cmd-block">
         <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
-        <code>llama-cli -hf tahadhiab/ara-reason-qwen3-1.7b-grpo:Q4_K_M -p "&lt;|im_start|&gt;system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين &lt;think&gt;...&lt;/think&gt;، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين &lt;answer&gt;...&lt;/answer&gt; دون أي نص إضافي بعدهما.&lt;|im_end|&gt;\n&lt;|im_start|&gt;user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟&lt;|im_end|&gt;\n&lt;|im_start|&gt;assistant\n"</code>
-      </div>
-      <div class="cmd-block">
-        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
-        <code>pip install -r space/requirements.txt &amp;&amp; python space/app.py</code>
-      </div>
-      <div class="ex-card" style="margin-top: 14px; margin-bottom: 0;">
-        <div class="side-head" style="margin-bottom: 6px;">
-          <span>📱 Run on Android with SilentExec</span>
-          <a class="pill" href="https://github.com/tahadeab-ai/silent-exec" target="_blank">github.com/tahadeab-ai/silent-exec</a>
-        </div>
-        <p style="margin: 0; color: var(--muted); font-size: 0.9rem;">
-          <code>ara-reason-qwen3-1.7b-grpo-Q4_K_M.gguf</code> (1.11 GB) integrates directly into
-          <strong>SilentExec</strong>'s on-device <code>llama.cpp</code> catalog with collapsible Arabic
-          <code>&lt;think&gt;</code> cards via <code>ThinkStreamParser</code> for 100% offline Android inference.
-        </p>
+        <code>llama-cli -m Qwen3-1.7B.Q4_K_M.gguf -p "&lt;|im_start|&gt;system\nأنت مساعد ذكي متخصص في حل المسائل الرياضية. فكّر خطوة بخطوة باللغة العربية الفصحى الواضحة داخل الوسمين &lt;think&gt;...&lt;/think&gt;، ثم اكتب الإجابة الرقمية النهائية فقط داخل الوسمين &lt;answer&gt;...&lt;/answer&gt; دون أي نص إضافي بعدهما.&lt;|im_end|&gt;\n&lt;|im_start|&gt;user\nاشترى أحمد 3 دفاتر بسعر 4 ريالات للدفتر الواحد. كم دفع؟&lt;|im_end|&gt;\n&lt;|im_start|&gt;assistant\n"</code>
       </div>
     </section>
   </div>
-
   <script>
-    let allExamples = [];
-    const esc = (s) => String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-
-    function renderSide(title, data, openDefault) {
-      const ok = data.correct;
-      const badge = ok
-        ? '<span class="badge badge-ok">✓ Correct</span>'
-        : '<span class="badge badge-err">✗ Wrong</span>';
-      const thinkBody = data.think_text || data.completion;
-      const isArabic = data.arabic_purity_pct >= 50;
-      return `
-        <div class="side-col">
-          <div class="side-head"><span>${title}</span>${badge}</div>
-          <div class="ans-badge">&lt;answer&gt;: ${esc(data.answer ?? "—")}</div>
-          <div style="font-size:0.78rem;color:var(--muted);">
-            Arabic Purity: <strong>${data.arabic_purity_pct}%</strong> | &lt;think&gt;: ${data.think_chars} chars
-          </div>
-          <details ${openDefault ? "open" : ""}>
-            <summary>Show &lt;think&gt; reasoning</summary>
-            <div class="think-content ${isArabic ? "rtl-box" : ""}">${esc(thinkBody)}</div>
-          </details>
-        </div>`;
-    }
-
-    function renderExamples(filter) {
-      const root = document.getElementById("examples-root");
-      const items = filter === "all" ? allExamples : allExamples.filter((e) => e.category === filter);
-      root.innerHTML = items.map((ex, i) => `
-        <div class="ex-card">
-          <div class="ex-meta">
-            <span><strong>#${i + 1}</strong> · ID: <code>${esc(ex.problem_id)}</code> · Category: <code>${esc(ex.category)}</code></span>
-            <span>Ground Truth: <strong>${esc(ex.ground_truth)}</strong></span>
-          </div>
-          <div class="question-box rtl-box">${esc(ex.question)}</div>
-          <div class="compare-grid">
-            ${renderSide("Baseline (v0.2.0)", ex.baseline, false)}
-            ${renderSide("GRPO-Only (v1.0.0)", ex.v1_0, false)}
-            ${renderSide("SFT+Arabic-GRPO (v1.1.0)", ex.v1_1, true)}
-          </div>
-        </div>`).join("");
-    }
-
-    document.querySelectorAll(".btn[data-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".btn[data-filter]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderExamples(btn.dataset.filter);
-      });
-    });
-
     function copyCmd(btn) {
       const code = btn.parentElement.querySelector("code").innerText;
       navigator.clipboard.writeText(code);
       btn.innerText = "Copied!";
       setTimeout(() => (btn.innerText = "Copy"), 1500);
     }
-
-    fetch("examples.json")
-      .then((r) => r.json())
-      .then((data) => {
-        allExamples = data;
-        renderExamples("all");
-      })
-      .catch((err) => {
-        document.getElementById("examples-root").innerText = "Failed to load examples.json: " + err;
-      });
   </script>
 </body>
 </html>

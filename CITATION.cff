@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or model recipe, please cite it using the metadata from this file."
-title: "ara-reason-grpo: Arabic Mathematical Reasoning via SFT Cold-Start and Language-Gated GRPO"
+title: "ara-reason-grpo: Mitigating the Language–Reasoning Trade-off in Small Arabic Mathematical Reasoning Models through Verified Reinforcement Learning"
 type: software
 authors:
   - given-names: "Taha Mohammed Mohammed Saleh"
@@ -10,5 +10,5 @@ authors:
 repository-code: "https://github.com/tahadeab-ai/ara-reason-grpo"
 url: "https://huggingface.co/spaces/tahadhiab/ara-reason-qwen3-1.7b-demo"
 license: Apache-2.0
-version: "1.1.0"
-date-released: "2026-12-16"
+version: "2.0.0"
+date-released: "2027-01-02"
