@@ -165,3 +165,11 @@ Re-evaluated archived `n=1306` greedy JSONLs from `tahadhiab/ara-reason-qwen3-1.
 - **Test-Time Scaling (`E05 Maj@8`, `N=200` stratified `main_test`, `k=8`, `T=0.7`, `top_p=0.95`)**:
   - `Pass@8`: **`86.50%`** (`joint_pass@8`: **`86.50%`**)
   - `Maj@8`: **`69.50%`** (`+11.00 pp` over greedy `58.50%`; note `joint_maj@8` reported by the script reflects post-filtered Arabic-correct consensus `86.50%`).
+
+## M10: `v2.0.0` Merged Weights & GGUF Export (`tahadhiab/ara-reason-qwen3-1.7b-grpo`)
+
+- **Kaggle Kernel**: `tahadhiab/ara-reason-grpo-train` (`v34`, `COMPLETE`).
+- **Protection Tag Verified**: `v1.1.0` preserved on `tahadhiab/ara-reason-qwen3-1.7b-grpo`.
+- **Exported GGUF Artifacts** (`eval_quant_v2/gguf_manifest.json`):
+  - `Qwen3-1.7B.Q4_K_M.gguf`: `1,107,415,360` bytes, SHA-256 `36f871c22bee5e7ad8d5bf9ef2baae8c3ad8414166a5b9f4db41faf77cb6cd89`
+  - `Qwen3-1.7B.Q8_0.gguf`: `1,834,426,976` bytes, SHA-256 `7845c0096a3dbf07d6d94b4e614a693d2ef61105a1b6bbef34193bdee2814241`
